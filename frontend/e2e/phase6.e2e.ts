@@ -36,12 +36,12 @@ test('第六阶段全站：三个账号、目标任务、打卡、匹配邀请�
       // Each account uses the real goal create/edit and checkin Vue forms.
       await page.goto('/goals')
       await page.getByRole('button', { name: '创建目标', exact: true }).first().click()
-      await page.getByPlaceholder('例如：计算机考研冲刺计划').fill(`${letter} 学习_${run}`)
+      await page.getByPlaceholder('输入学习目标名称').fill(`${letter} 学习_${run}`)
       await page.getByRole('dialog').getByRole('button', { name: '创建目标', exact: true }).click()
       await expect(page.locator('.goal-card')).toHaveCount(1)
       await page.getByRole('button', { name: `管理目标：${letter} 学习_${run}`, exact: true }).click()
       await page.getByRole('menuitem', { name: '编辑目标', exact: true }).click()
-      await page.getByPlaceholder('例如：计算机考研冲刺计划').fill(`${letter} 已修改_${run}`)
+      await page.getByPlaceholder('输入学习目标名称').fill(`${letter} 已修改_${run}`)
       await page.getByRole('button', { name: '保存修改', exact: true }).click()
       await expect(page.locator('.goal-card')).toContainText(`${letter} 已修改_${run}`)
       goalIds.push((await (await page.request.get('/api/v1/goals')).json()).data[0].id)
@@ -56,7 +56,7 @@ test('第六阶段全站：三个账号、目标任务、打卡、匹配邀请�
       }
       await page.goto('/checkins')
       await page.getByRole('button', { name: '记录今日学习', exact: true }).click()
-      await page.getByPlaceholder('例如：完成数据结构二叉树章节，整理了 6 道错题……').fill(`${letter} 私人学习_${run}`)
+      await page.getByPlaceholder('记录你今天学习的内容与收获').fill(`${letter} 私人学习_${run}`)
       await page.getByRole('button', { name: '提交打卡', exact: true }).click()
       await expect(page.locator('.selected-records')).toContainText(`${letter} 私人学习_${run}`)
       recordIds.push((await (await page.request.get('/api/v1/checkins')).json()).data[0].id)

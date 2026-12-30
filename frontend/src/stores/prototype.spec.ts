@@ -1,3 +1,4 @@
+import { initialGoals } from '@/mocks/data'
 import dayjs from 'dayjs'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,6 +10,7 @@ describe('第一阶段原型状态交互', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_BUSINESS_DATA_MODE', 'mock')
     setActivePinia(createPinia())
+    useStudyStore().goals = structuredClone(initialGoals)
   })
 
   afterEach(() => vi.unstubAllEnvs())
@@ -72,6 +74,6 @@ describe('第一阶段原型状态交互', () => {
     await store.updateProfile({ ...store.profile, name: '测试昵称', avatar: '测' })
     expect(store.profile.name).toBe('测试昵称')
     store.resetProfile()
-    expect(store.profile.name).toBe('林小满')
+    expect(store.profile.name).toBe('同学')
   })
 })

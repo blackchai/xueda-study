@@ -2,7 +2,6 @@ import dayjs from 'dayjs'
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
-import { initialCheckins, initialGoals } from '@/mocks/data'
 import { ApiError } from '@/services/httpClient'
 import {
   studyDataApi,
@@ -20,8 +19,8 @@ interface StudyState {
 
 type MaybePromise<T> = T | Promise<T>
 
-const fallback: StudyState = { goals: initialGoals, checkins: initialCheckins }
-const apiMode = import.meta.env.MODE !== 'test' && import.meta.env.VITE_BUSINESS_DATA_MODE !== 'mock'
+const fallback: StudyState = { goals: [], checkins: [] }
+const apiMode = import.meta.env.MODE !== 'test'
 
 function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : '学习数据加载失败，请稍后重试'
@@ -250,12 +249,6 @@ export const useStudyStore = defineStore('study', () => {
     })
   }
 
-  function resetStudyData(): MaybePromise<void> {
-    if (apiMode) return initialize(true)
-    goals.value = structuredClone(initialGoals)
-    checkins.value = structuredClone(initialCheckins)
-  }
-
   function clearAccountData(): void {
     if (!apiMode) return
     generation += 1
@@ -293,7 +286,6 @@ export const useStudyStore = defineStore('study', () => {
     updateTask,
     removeTask,
     addCheckin,
-    resetStudyData,
     clearAccountData,
   }
 })

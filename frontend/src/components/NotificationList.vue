@@ -67,7 +67,7 @@ defineExpose({ refresh: load })
       <EmptyState v-if="!items.length" :title="unreadOnly ? '暂无未读通知' : '暂无站内通知'" description="搭子邀请、小组申请及处理结果将在这里显示。" />
     </template>
     <el-pagination v-if="total > 12" v-model:current-page="page" :page-size="12" :total="total" layout="prev, pager, next" />
-    <p class="notice-help">通知由真实业务事件产生。标为已读只改变阅读状态；接受邀请或审核申请请进入对应页面。显示时间为北京时间。</p>
+    <p class="notice-help">标为已读只改变阅读状态；接受邀请或审核申请请进入对应页面。显示时间为北京时间。</p>
   </section>
 </template>
 <style scoped>

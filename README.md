@@ -83,7 +83,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Vite 会把 `/api` 代理到 `127.0.0.1:8000`。默认 `VITE_BUSINESS_DATA_MODE=api`，真实业务不写 LocalStorage；显式设为 `mock` 时仅保留旧个人档案/目标/打卡演示，真实搭子推荐暂停展示。账号登录与小组始终调用真实 API，Mock 个人打卡不能分享到真实小组。不要把真实数据填入 Mock 模式。
+Vite 会把 `/api` 代理到 `127.0.0.1:8000`。网站仅展示服务端账号数据。测试样本只用于隔离测试，禁止在公网运行会创建账号或写入样本的验收脚本。
 
 ## 创建两个测试账号
 
@@ -204,7 +204,7 @@ STUDYMATE_CHROMIUM_PATH=/usr/bin/google-chrome npm run test:e2e
 ├── frontend/
 │   ├── src/
 │       ├── services/        # 独立 HTTP/API 层
-│       ├── stores/          # Pinia 状态与 api/mock 切换
+│       ├── stores/          # Pinia 状态与账号数据管理
 │       └── views/           # 八个主要页面与小组详情路由
 │   └── e2e/                 # 三浏览器会话端到端验收
 ├── docs/                      # 需求、页面、数据库与 API 文档

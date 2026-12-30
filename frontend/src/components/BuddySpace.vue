@@ -115,7 +115,7 @@ void load(true)
         <el-radio-button value="meet">约一起学习</el-radio-button>
         <el-radio-button value="plan">共同计划</el-radio-button>
       </el-radio-group>
-      <el-input v-model="topic" :disabled="busy" maxlength="200" :placeholder="type === 'meet' ? '学习内容、地点或线上方式' : '共同任务，例如各完成 10 道习题'" />
+      <el-input v-model="topic" :disabled="busy" maxlength="200" :placeholder="type === 'meet' ? '学习内容、地点或线上方式' : '写下共同任务和完成标准'" />
       <label>{{ type === 'meet' ? '开始' : '截止' }}时间（北京时间）
         <input v-model="scheduled" :disabled="busy" type="datetime-local" />
       </label>

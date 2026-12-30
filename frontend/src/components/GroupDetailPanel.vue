@@ -89,7 +89,7 @@ function saveEdit(): void {
 function editGoal(): void {
   const g = detail.value
   if (!g) return
-  goalForm.value = g.goal ? { title: g.goal.title, startDate: g.goal.startDate, endDate: g.goal.endDate, targetMinutes: g.goal.targetMinutes } : { title: '本周每人学习 C++ 至少 10 小时', startDate: g.statistics.weekStart, endDate: g.statistics.weekEnd, targetMinutes: 600 }
+  goalForm.value = g.goal ? { title: g.goal.title, startDate: g.goal.startDate, endDate: g.goal.endDate, targetMinutes: g.goal.targetMinutes } : { title: '', startDate: g.statistics.weekStart, endDate: g.statistics.weekEnd, targetMinutes: 600 }
   goalOpen.value = true
 }
 function saveGoal(): void {

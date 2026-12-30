@@ -5,7 +5,7 @@ test('目标任务同步到工作台，跨日程分组并保存勾选状态', as
   await registerAndLogin(page, 'tasks_' + Date.now(), 'Testing12345')
   await page.goto('/goals')
   await page.getByRole('button', { name: '创建目标', exact: true }).first().click()
-  await page.getByPlaceholder('例如：计算机考研冲刺计划').fill('编程复习')
+  await page.getByPlaceholder('输入学习目标名称').fill('编程复习')
   await page.getByRole('dialog').getByRole('button', { name: '创建目标', exact: true }).click()
   await page.locator('.goal-card .manage-tasks-button').click()
   await page.getByPlaceholder('任务名称', { exact: true }).fill('今天练习')

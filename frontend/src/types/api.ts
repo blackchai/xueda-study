@@ -1,8 +1,3 @@
-import type {
-  Checkin,
-  StudyGoal,
-} from './models'
-
 export interface ApiResponse<T> {
   code: number | string
   message: string
@@ -43,6 +38,4 @@ export interface AuthenticatedUser {
 export interface StudyMateApi {
   login(payload: LoginPayload): Promise<ApiResponse<AuthenticatedUser>>
   register(payload: RegisterPayload): Promise<ApiResponse<AuthenticatedUser>>
-  getGoals(): Promise<ApiResponse<StudyGoal[]>>
-  getCheckins(): Promise<ApiResponse<Checkin[]>>
 }

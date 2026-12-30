@@ -167,7 +167,7 @@ function moodEmoji(mood: Mood): string {
 
     <el-dialog v-model="dialogOpen" :title="`学习打卡 · ${selectedDateLabel}`" width="530px" destroy-on-close>
       <div class="checkin-form">
-        <div class="prototype-banner"><strong>{{ studyStore.apiMode ? '账号数据' : '开发演示' }}</strong> {{ studyStore.apiMode ? '本次打卡将安全保存到当前账号。' : '本次打卡只保存在当前浏览器。' }}</div>
+        <p class="prototype-banner">打卡默认仅自己可见，保存后可选择分享到小组。</p>
         <label>关联目标</label>
         <el-select v-model="form.goalId" placeholder="可选择一个目标" clearable>
           <el-option v-for="goal in studyStore.activeGoals" :key="goal.id" :label="goal.title" :value="goal.id" />
@@ -178,7 +178,7 @@ function moodEmoji(mood: Mood): string {
           <strong>{{ formatDuration(form.duration) }}</strong>
         </div>
         <label>今天学了什么</label>
-        <el-input v-model="form.content" type="textarea" :rows="4" maxlength="160" show-word-limit placeholder="例如：完成数据结构二叉树章节，整理了 6 道错题……" />
+        <el-input v-model="form.content" type="textarea" :rows="4" maxlength="160" show-word-limit placeholder="记录你今天学习的内容与收获" />
         <label>学习状态</label>
         <div class="mood-options" role="radiogroup" aria-label="选择学习状态">
           <button

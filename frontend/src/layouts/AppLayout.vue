@@ -189,10 +189,6 @@ onBeforeUnmount(() => {
           <span>{{ item.label }}</span>
         </button>
       </nav>
-      <div class="prototype-note">
-        <strong>{{ studyStore.apiMode ? '真实账号数据' : '开发演示模式' }}</strong>
-        <p>{{ studyStore.apiMode ? '目标和打卡由服务端按当前账号隔离保存。' : '当前使用本浏览器 Mock 数据。' }}</p>
-      </div>
     </el-drawer>
   </div>
 </template>

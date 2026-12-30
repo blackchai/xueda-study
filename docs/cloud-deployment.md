@@ -121,7 +121,7 @@ postgresql://<role>:<percent-encoded-password>@<endpoint>/studymate?sslmode=veri
 
 本机默认代理及 DNS 在联调时失效；仅在本次测试进程内使用加密 DNS 返回的地址，保留原域名 SNI 与 TLS 证书验证，没有修改系统 DNS 或云端配置。首轮 HTTP 检查进程中断，改用持久 HTTPS 连接后完整 24 项通过。
 
-本地证据位于 Git 忽略的 `frontend/test-results/cloud-20261114/`：`playwright-report.json`、`http-report.json`，以及通知桌面/手机、手机表单的三张截图。账号为 `whole_mwg1bavs_a/b/c`，密码由测试进程随机生成，未导出或公开；这些是真实测试账号，不是可供访客登录的演示凭据。云端目前保留少量带测试前缀的验收资料及小组。
+本地证据位于 Git 忽略的 `frontend/test-results/cloud-20261114/`：`playwright-report.json`、`http-report.json`，以及通知桌面/手机、手机表单的三张截图。账号为 `whole_mwg1bavs_a/b/c`，密码由测试进程随机生成，未导出或公开；这些是真实测试账号，不是可供访客登录的演示凭据。2026-12-30 已清理该批验收账号及其小组。
 
 未执行：真实手机/异地运营商网络验收、长期压测、恢复备份演练、空闲 15 分钟后的完整唤醒计时和云应用再次重启后的专门回归。本机没有 Docker；不把云端构建成功表述为本机 Docker 通过。免费套餐和默认 TCP 探活边界见本记录其他段落。
 
@@ -138,7 +138,7 @@ postgresql://<role>:<percent-encoded-password>@<endpoint>/studymate?sslmode=veri
 1. 保留现有账号密码认证；使用 Neon 新应用分支及新数据库，不导入或清空原有数据。
 2. 先在独立验证分支运行 Alembic，再将受限应用连接、迁移连接及独立随机签名密钥传入 Render 环境变量。
 3. Render 从 GitHub `main` 的上述提交构建 Docker 镜像，启动时先迁移、后监听动态 `PORT`。
-4. 确认部署为 `live`、公网就绪检查及页面资源正常，再运行新测试账号的完整联调。具体结果以本记录的云端验收段落为准。
+4. 确认部署为 `live`、公网就绪检查及页面资源正常，在隔离测试环境运行多账号联调，公网仅做只读检查。具体结果以本记录的云端验收段落为准。
 5. 后续代码修改须先本地回归、同步源码，再从 Render 服务的 Manual Deploy 发布。自动部署已关闭，单独推送文档不会改动正在运行的版本。
 6. 正式业务数据和账号保留在 Neon；关闭本机、重新部署容器或平台休眠不依赖本机磁盘。长期备份恢复仍需单独演练。
 

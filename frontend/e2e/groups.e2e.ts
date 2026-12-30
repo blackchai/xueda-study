@@ -57,7 +57,7 @@ test('三个真实账号的小组闭环：创建、审核、隐私分享、排�
     // One actual checkin form; B uses the same real API for exact ranking values.
     await pa.goto('/checkins')
     await pa.getByRole('button', { name: '记录今日学习', exact: true }).click()
-    await pa.getByPlaceholder('例如：完成数据结构二叉树章节，整理了 6 道错题……').fill(`A 完成 C++ 练习_${run}`)
+    await pa.getByPlaceholder('记录你今天学习的内容与收获').fill(`A 完成 C++ 练习_${run}`)
     await pa.getByRole('button', { name: '提交打卡', exact: true }).click()
     await expect(pa.locator('.selected-records')).toContainText(`A 完成 C++ 练习_${run}`)
     const recordsA = (await (await a.request.get('/api/v1/checkins')).json()).data

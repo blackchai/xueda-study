@@ -131,7 +131,8 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
           <div class="focus-ring" :style="{ '--progress': `${todayPercentage * 3.6}deg` }">
             <div><strong>{{ todayPercentage }}%</strong><small>任务完成</small></div>
           </div>
-          <p v-if="completedToday < studyStore.todayTasks.length">再完成 {{ studyStore.todayTasks.length - completedToday }} 项，就能收好今天的计划。</p>
+          <p v-if="!studyStore.todayTasks.length">今天还没有安排任务，可以先设定学习目标。</p>
+          <p v-else-if="completedToday < studyStore.todayTasks.length">再完成 {{ studyStore.todayTasks.length - completedToday }} 项，就能收好今天的计划。</p>
           <p v-else>今日任务已完成，记得为这份认真留下打卡。</p>
           <RouterLink to="/checkins">记录今天的学习 <Right /></RouterLink>
         </section>
@@ -139,14 +140,14 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
         <section v-if="topMatch" class="match-card surface-card">
           <div class="match-card__top">
             <span class="avatar">{{ topMatch.avatar }}</span>
-            <div><small>今日高匹配搭子</small><strong>{{ topMatch.name }}</strong></div>
+            <div><small>推荐搭子</small><strong>{{ topMatch.name }}</strong></div>
             <b>{{ topMatch.score }}<small>分</small></b>
           </div>
           <p>{{ topMatch.reasons.slice(0, 2).join(' · ') }}</p>
           <RouterLink class="text-button" to="/buddies">查看推荐 <Right /></RouterLink>
         </section>
         <section v-else class="match-card surface-card">
-          <p>{{ matchError || '完善匹配档案，寻找一起学习的同行者。' }}</p>
+          <p>{{ matchError || '暂时没有可推荐的搭子，稍后再来看看吧。' }}</p>
           <RouterLink class="text-button" to="/buddies">寻找学习搭子 <Right /></RouterLink>
         </section>
       </aside>
@@ -173,6 +174,7 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
           <RouterLink class="text-button" to="/goals">全部 <Right /></RouterLink>
         </div>
         <div class="mini-goal-list">
+          <RouterLink v-if="!studyStore.loading && !studyStore.activeGoals.length" class="text-button" to="/goals">添加学习目标 <Right /></RouterLink>
           <article v-for="goal in studyStore.activeGoals.slice(0, 3)" :key="goal.id">
             <span class="mini-goal-icon" :style="{ color: goal.color, background: `${goal.color}14` }"><Flag /></span>
             <div>

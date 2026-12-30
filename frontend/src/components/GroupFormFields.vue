@@ -5,7 +5,7 @@ const model = defineModel<GroupWritePayload>({ required: true })
 </script>
 <template>
   <div class="group-fields">
-    <label>小组名称<el-input v-model="model.name" aria-label="小组名称" maxlength="50" show-word-limit placeholder="例如：C++ 晚间自习室" /></label>
+    <label>小组名称<el-input v-model="model.name" aria-label="小组名称" maxlength="50" show-word-limit placeholder="为小组取个名字" /></label>
     <label>学习方向<el-select v-model="model.category" aria-label="小组学习方向"><el-option v-for="c in GOAL_CATEGORIES" :key="c" :label="c" :value="c" /></el-select></label>
     <label>小组介绍<el-input v-model="model.description" aria-label="小组介绍" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="适合谁、如何共学、共同约定" /></label>
     <label>标签<el-select v-model="model.tags" aria-label="小组标签" multiple filterable allow-create default-first-option :multiple-limit="10" placeholder="输入后回车，每项不超过 32 字"><el-option v-for="tag in model.tags" :key="tag" :label="tag" :value="tag" /></el-select></label>

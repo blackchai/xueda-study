@@ -305,7 +305,7 @@ function statusType(status: GoalStatus): 'success' | 'warning' | 'info' {
     <el-dialog v-model="goalDialogOpen" :title="editingGoalId ? '编辑学习目标' : '创建学习目标'" width="590px" destroy-on-close>
       <el-form ref="goalFormRef" :model="goalForm" :rules="goalRules" label-position="top">
         <el-form-item label="目标名称" prop="title">
-          <el-input v-model="goalForm.title" maxlength="30" show-word-limit placeholder="例如：计算机考研冲刺计划" />
+          <el-input v-model="goalForm.title" maxlength="30" show-word-limit placeholder="输入学习目标名称" />
         </el-form-item>
         <div class="form-row">
           <el-form-item label="学习方向" prop="category">
@@ -328,7 +328,7 @@ function statusType(status: GoalStatus): 'success' | 'warning' | 'info' {
           <el-input v-model="goalForm.description" type="textarea" :rows="3" maxlength="120" show-word-limit placeholder="写下完成标准或复习范围" />
         </el-form-item>
         <el-form-item label="标签">
-          <el-input v-model="goalForm.tagsText" placeholder="使用空格、逗号或顿号分隔，例如：408 高等数学" />
+          <el-input v-model="goalForm.tagsText" placeholder="使用空格、逗号或顿号分隔" />
         </el-form-item>
         <el-form-item label="识别颜色">
           <div class="color-picker" role="radiogroup" aria-label="目标颜色">

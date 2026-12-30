@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bell, Clock, Delete, Edit, Lock, Plus, Refresh, User } from '@element-plus/icons-vue'
+import { Bell, Clock, Delete, Edit, Lock, Plus, User } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -68,7 +68,7 @@ async function saveProfile(): Promise<void> {
     await profileStore.updateProfile(form.value)
     form.value = cloneValue(profileStore.profile)
     editing.value = false
-    ElMessage.success(profileStore.apiMode ? '学习档案已保存，刷新推荐即可使用新偏好' : 'Mock 偏好已保存到当前浏览器')
+    ElMessage.success('学习档案已保存')
   } catch (cause) {
     ElMessage.error(cause instanceof Error ? cause.message : '保存失败，请重试')
   }
@@ -85,23 +85,6 @@ function removeTimeSlot(id: string): void {
 
 function slotDayLabel(slot: StudyTimeSlot): string {
   return dayOptions.find((day) => day.value === slot.day)?.label ?? `周${slot.day}`
-}
-
-async function resetPrototype(): Promise<void> {
-  if (studyStore.apiMode) return
-  try {
-    await ElMessageBox.confirm(
-      '将恢复当前浏览器的目标、打卡与偏好演示数据。真实小组数据不受影响。',
-      '重置开发演示数据',
-      { confirmButtonText: '确认重置', cancelButtonText: '取消', type: 'warning' },
-    )
-    if (!profileStore.apiMode) profileStore.resetProfile()
-    await studyStore.resetStudyData()
-    form.value = cloneValue(profileStore.profile)
-    ElMessage.success('开发演示数据已恢复')
-  } catch {
-    // User cancelled.
-  }
 }
 
 const passwordOpen = ref(false)
@@ -144,7 +127,7 @@ async function finishSession(action: 'logout' | 'all' | 'password'): Promise<voi
 
 <template>
   <div class="profile-view">
-    <PageHeader eyebrow="MY PROFILE" title="个人中心" description="完善真实的学习方向、作息和偏好，才能得到更有意义的目标反馈与搭子推荐。">
+    <PageHeader eyebrow="MY PROFILE" title="个人中心" description="完善学习方向、作息和偏好，才能得到更有意义的目标反馈与搭子推荐。">
       <template #actions>
         <el-button v-if="!editing" type="primary" :icon="Edit" :disabled="profileStore.loading || !!profileStore.error" @click="startEditing">编辑资料</el-button>
         <template v-else>
@@ -157,12 +140,11 @@ async function finishSession(action: 'logout' | 'all' | 'password'): Promise<voi
     <el-alert v-if="profileStore.error" :title="profileStore.error" type="error" :closable="false" show-icon>
       <template #default><el-button link type="primary" @click="loadProfile">重试加载</el-button></template>
     </el-alert>
-    <el-alert v-if="!profileStore.apiMode" title="Mock 演示模式：本页偏好仅保存到当前浏览器。" type="info" :closable="false" />
 
     <section class="profile-hero">
       <span class="profile-avatar">{{ displayAvatar }}</span>
       <div class="profile-identity">
-        <div><h2>{{ displayName }}</h2><el-tag type="success" effect="light">真实账号已登录</el-tag></div>
+        <div><h2>{{ displayName }}</h2><el-tag type="success" effect="light">已登录</el-tag></div>
         <p>{{ account?.username ? `@${account.username}` : '' }}{{ account?.email ? ` · ${account.email}` : '' }}</p>
         <span>{{ profileStore.profile.bio }}</span>
       </div>
@@ -196,7 +178,7 @@ async function finishSession(action: 'logout' | 'all' | 'password'): Promise<voi
               </el-select>
             </label>
             <label><span>学习标签</span>
-              <el-select v-model="form.tags" :disabled="!editing" multiple :multiple-limit="20" filterable allow-create default-first-option placeholder="例如 C++、Python；每项最多 32 字">
+              <el-select v-model="form.tags" :disabled="!editing" multiple :multiple-limit="20" filterable allow-create default-first-option placeholder="输入标签后回车，每项最多 32 字">
                 <el-option v-for="tag in form.tags" :key="tag" :label="tag" :value="tag" />
               </el-select>
             </label>
@@ -215,7 +197,7 @@ async function finishSession(action: 'logout' | 'all' | 'password'): Promise<voi
 
         <section class="settings-card surface-card">
           <div class="section-title">
-            <div><h2><Clock /> 每周可用时间</h2><p>北京时间 UTC+8，按同一天的真实重合分钟数计算；最多 42 个时段</p></div>
+            <div><h2><Clock /> 每周可用时间</h2><p>北京时间 UTC+8，按同一天的重合分钟数计算；最多 42 个时段</p></div>
             <el-button v-if="editing" size="small" :icon="Plus" :disabled="form.timeSlots.length >= 42" @click="addTimeSlot">添加时段</el-button>
           </div>
           <div v-if="editing" class="time-slot-editor">
@@ -243,7 +225,6 @@ async function finishSession(action: 'logout' | 'all' | 'password'): Promise<voi
           <div class="preference-list">
             <label><span><strong>允许被推荐</strong><small>公开昵称、学习方向、标签、方式、阶段和可用时段</small></span><el-switch v-model="form.publicProfile" aria-label="允许被推荐" :disabled="!editing" /></label>
             <label><span><strong>接收搭子邀请</strong><small>与“允许被推荐”同时开启后，可收到新申请；关闭不影响已有申请和关系</small></span><el-switch v-model="form.allowInvites" aria-label="接收搭子邀请" :disabled="!editing" /></label>
-            <label><span><strong>打卡提醒</strong><small>尚未开放</small></span><el-switch :model-value="false" disabled /></label>
           </div>
           <p class="privacy-note">发送邀请及建立搭子关系会向对方分享匹配档案。解除关系且不再公开后，对方无法继续查看这些资料。</p>
           <label class="daily-target"><span>每日目标时长</span><el-input-number v-model="form.dailyTargetMinutes" :disabled="!editing" :min="30" :max="720" :step="30" /><small>分钟</small></label>
@@ -272,10 +253,9 @@ async function finishSession(action: 'logout' | 'all' | 'password'): Promise<voi
         </section>
 
         <section class="data-card surface-card">
-          <h2>{{ studyStore.apiMode ? '数据与隐私' : '个人学习演示' }}</h2>
-          <p>真实模式下，档案、目标、打卡、搭子与小组均通过服务端持久化。个人打卡默认私有，只有主动分享的部分对所选小组成员可见。</p>
-          <p v-if="!studyStore.apiMode">当前个人目标与打卡为本地演示；小组始终连接真实账号 API。</p>
-          <el-button v-if="!studyStore.apiMode" :icon="Refresh" @click="resetPrototype">重置个人演示数据</el-button>
+          <h2>数据与隐私</h2>
+          <p>打卡默认仅自己可见。你可以单独选择向小组分享的记录，或在双人共学空间开启今日时长分享。</p>
+          <RouterLink to="/privacy">查看隐私说明</RouterLink>
         </section>
       </aside>
     </div>

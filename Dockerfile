@@ -5,9 +5,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
 ARG VITE_API_BASE_URL=/api/v1
-ARG VITE_BUSINESS_DATA_MODE=api
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
-ENV VITE_BUSINESS_DATA_MODE=${VITE_BUSINESS_DATA_MODE}
 RUN npm run build
 
 FROM python:3.12-slim AS runtime

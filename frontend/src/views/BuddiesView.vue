@@ -165,7 +165,7 @@ onBeforeUnmount(() => { requestNumber += 1 })
 
 <template>
   <div class="buddies-view">
-    <PageHeader eyebrow="STUDY BUDDY" title="学习搭子" description="从真实学习档案中寻找同行者，每一个匹配分数都有清晰理由。">
+    <PageHeader eyebrow="STUDY BUDDY" title="学习搭子" description="根据学习方向、空闲时间和学习习惯寻找合拍的伙伴。">
       <template #actions>
         <el-button :icon="Setting" @click="router.push('/profile')">设置匹配偏好</el-button>
         <el-button :icon="Refresh" :loading="loading || profileStore.loading" @click="refresh">刷新推荐</el-button>
@@ -175,7 +175,6 @@ onBeforeUnmount(() => { requestNumber += 1 })
       </template>
     </PageHeader>
 
-    <el-alert v-if="!profileStore.apiMode" title="当前是 Mock 演示模式；真实搭子推荐需切换到 API 模式。" type="info" :closable="false" />
     <div class="matching-summary">
       <div class="matching-summary__copy">
         <span>你的匹配档案 · 北京时间 UTC+8</span>
@@ -219,7 +218,7 @@ onBeforeUnmount(() => { requestNumber += 1 })
       </div>
     </form>
 
-    <p class="result-note" role="status">共 {{ total }} 位推荐 · 仅展示主动开启匹配的用户 · 邀请和关系保存到服务端</p>
+    <p v-if="!loading && !error && total" class="result-note" role="status">共 {{ total }} 位推荐 · 仅展示主动开启匹配的用户</p>
     <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon>
       <template #default><el-button link type="primary" @click="refresh">重试加载</el-button></template>
     </el-alert>
@@ -255,15 +254,18 @@ onBeforeUnmount(() => { requestNumber += 1 })
         </div>
       </article>
     </section>
-    <EmptyState v-else-if="!error" title="还没有符合条件的搭子" description="请完善自己的档案、放宽筛选，或请其他学习者开启“允许被推荐”。" symbol="⌕">
+    <EmptyState v-else-if="!error && (category || period || day || searchText || overlapOnly)" title="还没有符合条件的搭子" description="请完善自己的档案、放宽筛选，或请其他学习者开启“允许被推荐”。" symbol="⌕">
       <el-button @click="clearFilters">清除筛选</el-button>
       <el-button type="primary" @click="router.push('/profile')">完善学习档案</el-button>
+    </EmptyState>
+    <EmptyState v-else-if="!error" title="暂时没有可推荐的搭子" description="有其他同学开启匹配后，推荐会显示在这里。你也可以先创建学习小组。">
+      <el-button @click="router.push('/profile')">设置匹配偏好</el-button>
+      <el-button type="primary" @click="router.push('/groups')">查看学习小组</el-button>
     </EmptyState>
 
     <el-pagination v-if="total > pageSize" class="recommendation-pagination" :current-page="page" :page-size="pageSize" :total="total" layout="prev, pager, next" @current-change="loadPage" />
     </section>
-    <BuddyConnections v-else-if="profileStore.apiMode" ref="connectionsPanel" :tab="connectionTab" @changed="connectionsChanged" @unread-change="unreadChanged" @navigate="activeTab = $event" />
-    <el-alert v-else title="真实邀请、关系和通知仅在 API 模式可用。" type="info" :closable="false" />
+    <BuddyConnections v-else ref="connectionsPanel" :tab="connectionTab" @changed="connectionsChanged" @unread-change="unreadChanged" @navigate="activeTab = $event" />
 
     <el-dialog v-model="inviteDialogOpen" :title="`申请与 ${inviteTarget?.name ?? ''} 成为搭子`" width="min(94vw, 500px)" :close-on-click-modal="!sendingId" :close-on-press-escape="!sendingId" :show-close="!sendingId" destroy-on-close>
       <p class="invite-disclosure">发送后，对方可以查看你的昵称、学习方向、目标标签、方式、阶段和每周作息。邮箱和私人目标、打卡不会共享。</p>

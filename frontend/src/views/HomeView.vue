@@ -15,6 +15,13 @@ import BrandLogo from '@/components/BrandLogo.vue'
 
 const mobileNavOpen = ref(false)
 
+const shortcuts = [
+  { to: '/goals', icon: Flag, title: '规划学习', hint: '建立目标，安排今天的任务' },
+  { to: '/checkins', icon: Calendar, title: '记录打卡', hint: '记录学习内容与投入的时间' },
+  { to: '/buddies', icon: UserFilled, title: '寻找搭子', hint: '匹配可用时段，约个时间一起学' },
+  { to: '/groups', icon: Medal, title: '加入小组', hint: '围绕共同目标分享进度' },
+]
+
 const features = [
   {
     icon: Flag,
@@ -45,7 +52,7 @@ const features = [
     tone: 'green',
     number: '04',
     title: '在小组里，让坚持变成共同节奏',
-    description: '加入主题学习小组，通过共同任务、成员动态和周榜获得温和的同伴推动。',
+    description: '加入主题学习小组，通过共同目标、成员动态和周榜获得温和的同伴推动。',
     points: ['主题共学空间', '打卡排行榜'],
   },
 ]
@@ -88,67 +95,26 @@ const features = [
               开始我的学习计划 <ArrowRight />
             </RouterLink>
             <RouterLink class="secondary-cta" to="/dashboard">
-              查看交互原型 <Right />
+              进入工作台 <Right />
             </RouterLink>
           </div>
           <div class="hero-assurances" aria-label="产品说明">
-            <span><Check /> 第一阶段免费体验</span>
-            <span><Check /> 数据仅存本机</span>
-            <span><Check /> 无收费 AI 接口</span>
+            <span><Check /> 免费注册</span>
+            <span><Check /> 打卡默认私密</span>
+            <span><Check /> 自主开启匹配</span>
           </div>
         </div>
 
-        <div class="hero-visual" aria-label="学习工作台界面预览">
-          <div class="preview-window">
-            <div class="preview-window__bar">
-              <span></span><span></span><span></span>
-              <small>今天也向目标靠近一点</small>
-            </div>
-            <div class="preview-layout">
-              <aside class="preview-sidebar">
-                <span class="preview-mark">学</span>
-                <i class="is-active"></i><i></i><i></i><i></i><i></i>
-              </aside>
-              <div class="preview-main">
-                <div class="preview-greeting">
-                  <div><small>11 月 · 星期三</small><strong>晚上好，林小满 👋</strong></div>
-                  <span>连续 11 天</span>
-                </div>
-                <div class="preview-stats">
-                  <div><small>今日任务</small><strong>1 / 3</strong></div>
-                  <div><small>本周专注</small><strong>12.6h</strong></div>
-                  <div><small>目标进度</small><strong>54%</strong></div>
-                </div>
-                <div class="preview-content">
-                  <div class="preview-tasks">
-                    <div class="preview-card-title"><strong>今日任务</strong><span>查看全部</span></div>
-                    <label class="done"><span>✓</span><i><b>高数错题复盘</b><small>60 分钟 · 考研计划</small></i></label>
-                    <label><span></span><i><b>数据结构：树与二叉树</b><small>90 分钟 · 考研计划</small></i></label>
-                    <label><span></span><i><b>英语阅读精读 2 篇</b><small>45 分钟 · 考研计划</small></i></label>
-                  </div>
-                  <div class="preview-focus">
-                    <small>本周学习目标</small>
-                    <div class="mini-ring"><span>72%</span></div>
-                    <strong>还差 4.2 小时</strong>
-                    <p>保持现在的节奏</p>
-                  </div>
-                </div>
-                <div class="preview-bars">
-                  <div v-for="(height, index) in [42, 68, 55, 82, 64, 90, 36]" :key="index">
-                    <span :style="{ height: `${height}%` }"></span>
-                    <small>{{ ['一', '二', '三', '四', '五', '六', '日'][index] }}</small>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <nav class="hero-visual" aria-label="学习入口">
+          <div class="start-panel">
+            <h2>今天想从哪里开始？</h2>
+            <RouterLink v-for="item in shortcuts" :key="item.to" :to="item.to">
+              <span><component :is="item.icon" /></span>
+              <div><strong>{{ item.title }}</strong><small>{{ item.hint }}</small></div>
+              <Right />
+            </RouterLink>
           </div>
-          <div class="floating-match-card">
-            <span class="avatar">陈</span>
-            <div><small>今日推荐搭子</small><strong>陈知行</strong><em>目标相近 · 晚间重合</em></div>
-            <b>92<small>分</small></b>
-          </div>
-          <div class="floating-check-card"><span>✓</span><div><strong>打卡成功</strong><small>连续学习 11 天</small></div></div>
-        </div>
+        </nav>
       </section>
 
       <section id="features" class="features-section content-section">
@@ -199,30 +165,30 @@ const features = [
       <section id="matching" class="matching-section content-section">
         <div class="matching-visual">
           <div class="match-rings"><span></span><span></span><span></span></div>
-          <div class="match-person match-person--me"><span>林</span><strong>我的学习档案</strong><small>考研 · 晚间 · 强化</small></div>
-          <div class="match-line"><i></i><b>92%</b><i></i></div>
-          <div class="match-person match-person--buddy"><span>陈</span><strong>推荐搭子</strong><small>共同目标 · 时间重合</small></div>
-          <div class="match-chip chip-one">目标相似 94</div>
-          <div class="match-chip chip-two">时间重合 92</div>
-          <div class="match-chip chip-three">方式一致 83</div>
+          <div class="match-person match-person--me"><span>我</span><strong>我的学习档案</strong><small>方向 · 时段 · 阶段</small></div>
+          <div class="match-line"><i></i><b>匹配</b><i></i></div>
+          <div class="match-person match-person--buddy"><span>伴</span><strong>推荐搭子</strong><small>共同目标 · 时间重合</small></div>
+          <div class="match-chip chip-one">目标相似度</div>
+          <div class="match-chip chip-two">共同空闲时间</div>
+          <div class="match-chip chip-three">学习方式</div>
         </div>
         <div class="matching-copy">
           <span class="section-kicker">可解释匹配</span>
           <h2>推荐的不只是“同类”，更是能一起学的人</h2>
           <p>匹配分由学习目标、可用时间、学习方式和当前阶段共同决定。每次推荐都告诉你为什么合适，也如实提示资料缺失或时间不重合。</p>
           <div class="formula-card">
-            <strong>S = 0.4G + 0.35T + 0.15M + 0.1L</strong>
-            <span>目标相似度</span><span>时间重合度</span><span>方式一致度</span><span>阶段相似度</span>
+            <strong>匹配分的构成</strong>
+            <span>目标相似度 40%</span><span>时间重合度 35%</span><span>方式一致度 15%</span><span>阶段相似度 10%</span>
           </div>
-          <RouterLink class="inline-link" to="/buddies">体验搭子推荐 <ArrowRight /></RouterLink>
+          <RouterLink class="inline-link" to="/buddies">寻找学习搭子 <ArrowRight /></RouterLink>
         </div>
       </section>
 
       <section class="final-cta content-section">
         <div>
-          <span>今天，就是新的连续第 1 天</span>
+          <span>从今天开始</span>
           <h2>把想学的事，变成一起做到的事</h2>
-          <p>先体验完整原型，建立你的第一个目标，遇见节奏相近的学习同行者。</p>
+          <p>建立你的第一个目标，遇见节奏相近的学习同行者。</p>
         </div>
         <RouterLink class="light-cta" to="/auth?mode=register">免费开始 <ArrowRight /></RouterLink>
       </section>
@@ -231,7 +197,7 @@ const features = [
     <footer class="landing-footer">
       <BrandLogo />
       <p>让自律不再孤单，让学习有人同行。</p>
-      <span>© 2026 学搭 StudyMate · 第一阶段交互原型</span>
+      <span><RouterLink to="/terms">用户协议</RouterLink> · <RouterLink to="/privacy">隐私说明</RouterLink></span>
     </footer>
   </div>
 </template>
@@ -269,65 +235,15 @@ const features = [
 .hero-assurances svg { width: 13px; color: var(--success); }
 
 .hero-visual { min-width: 0; padding: 35px 0 35px 28px; }
-.preview-window { overflow: hidden; border: 1px solid rgba(222, 224, 241, 0.9); border-radius: 22px; background: #fff; box-shadow: 0 35px 90px rgba(63, 64, 111, 0.18); transform: perspective(1300px) rotateY(-3deg) rotateX(1deg); }
-.preview-window__bar { display: flex; height: 35px; align-items: center; padding: 0 13px; border-bottom: 1px solid #eceef5; background: #fbfbfd; gap: 5px; }
-.preview-window__bar > span { width: 7px; height: 7px; border-radius: 50%; background: #dddfea; }
-.preview-window__bar > span:first-child { background: #f2a1a8; }
-.preview-window__bar > span:nth-child(2) { background: #f3c780; }
-.preview-window__bar > span:nth-child(3) { background: #8dd7b9; }
-.preview-window__bar small { margin-left: auto; color: #a0a3b4; font-size: 8px; }
-.preview-layout { display: grid; min-height: 430px; grid-template-columns: 58px 1fr; }
-.preview-sidebar { display: flex; align-items: center; padding: 17px 10px; border-right: 1px solid #f0f1f6; gap: 21px; flex-direction: column; }
-.preview-mark { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; color: #fff; background: var(--primary); font-size: 10px; font-weight: 900; }
-.preview-sidebar i { width: 20px; height: 6px; border-radius: 4px; background: #e6e8ef; }
-.preview-sidebar i.is-active { height: 20px; border-radius: 7px; background: #e8e9ff; box-shadow: inset 3px 0 var(--primary); }
-.preview-main { padding: 25px 27px; background: #fafbfe; }
-.preview-greeting { display: flex; align-items: flex-start; justify-content: space-between; }
-.preview-greeting div { display: flex; flex-direction: column; }
-.preview-greeting small { color: #a2a5b5; font-size: 8px; }
-.preview-greeting strong { margin-top: 5px; color: #292b42; font-size: 16px; }
-.preview-greeting > span { padding: 5px 8px; border-radius: 8px; color: #d67231; background: #fff0e4; font-size: 8px; font-weight: 800; }
-.preview-stats { display: grid; margin-top: 18px; gap: 8px; grid-template-columns: repeat(3, 1fr); }
-.preview-stats div { display: flex; padding: 11px; border: 1px solid #eef0f5; border-radius: 10px; background: #fff; flex-direction: column; }
-.preview-stats small { color: #9b9eae; font-size: 7px; }
-.preview-stats strong { margin-top: 3px; color: #393b51; font-size: 13px; }
-.preview-content { display: grid; margin-top: 11px; gap: 9px; grid-template-columns: 1.7fr 0.8fr; }
-.preview-tasks, .preview-focus { padding: 13px; border: 1px solid #eef0f5; border-radius: 11px; background: #fff; }
-.preview-card-title { display: flex; justify-content: space-between; margin-bottom: 7px; }
-.preview-card-title strong { color: #34364c; font-size: 9px; }
-.preview-card-title span { color: var(--primary); font-size: 6px; }
-.preview-tasks label { display: flex; align-items: center; padding: 7px 0; border-bottom: 1px solid #f2f3f7; gap: 8px; }
-.preview-tasks label:last-child { border-bottom: 0; }
-.preview-tasks label > span { display: grid; width: 11px; height: 11px; place-items: center; border: 1px solid #d9dbe7; border-radius: 4px; color: #fff; font-size: 7px; }
-.preview-tasks label.done > span { border-color: var(--primary); background: var(--primary); }
-.preview-tasks label i { display: flex; font-style: normal; flex-direction: column; }
-.preview-tasks label b { color: #4a4c60; font-size: 7px; }
-.preview-tasks label small { margin-top: 2px; color: #a9abba; font-size: 5px; }
-.preview-focus { display: flex; align-items: center; text-align: center; flex-direction: column; }
-.preview-focus > small { align-self: flex-start; color: #55576a; font-size: 7px; font-weight: 800; }
-.mini-ring { display: grid; width: 57px; height: 57px; margin: 12px 0 8px; place-items: center; border-radius: 50%; background: conic-gradient(var(--primary) 72%, #eceef6 0); }
-.mini-ring::after { position: absolute; width: 43px; height: 43px; border-radius: 50%; content: ''; background: #fff; }
-.mini-ring span { z-index: 1; color: var(--primary); font-size: 10px; font-weight: 900; }
-.preview-focus strong { color: #4a4c60; font-size: 7px; }
-.preview-focus p { margin: 2px 0 0; color: #a6a8b8; font-size: 6px; }
-.preview-bars { display: flex; height: 65px; align-items: flex-end; padding: 10px 15px 7px; margin-top: 10px; border: 1px solid #eef0f5; border-radius: 11px; background: #fff; gap: 10px; }
-.preview-bars div { display: flex; height: 100%; flex: 1; align-items: center; justify-content: flex-end; gap: 3px; flex-direction: column; }
-.preview-bars span { width: 100%; max-width: 19px; border-radius: 4px 4px 2px 2px; background: linear-gradient(#8582ef, #5b5ce2); }
-.preview-bars small { color: #adafbd; font-size: 5px; }
-.floating-match-card, .floating-check-card { position: absolute; z-index: 4; display: flex; align-items: center; border: 1px solid rgba(226, 227, 241, 0.95); background: rgba(255, 255, 255, 0.94); box-shadow: 0 16px 38px rgba(49, 51, 90, 0.16); backdrop-filter: blur(12px); }
-.floating-match-card { right: -30px; bottom: 9px; padding: 12px 14px; border-radius: 15px; gap: 10px; }
-.floating-match-card .avatar { width: 34px; height: 34px; border-radius: 10px; font-size: 11px; }
-.floating-match-card > div { display: flex; min-width: 112px; flex-direction: column; }
-.floating-match-card div small { color: #a2a5b4; font-size: 6px; }
-.floating-match-card div strong { color: #3a3c51; font-size: 10px; }
-.floating-match-card div em { color: #7f8294; font-size: 6px; font-style: normal; }
-.floating-match-card > b { color: var(--primary); font-size: 18px; }
-.floating-match-card > b small { font-size: 7px; }
-.floating-check-card { top: 12px; left: -3px; padding: 9px 12px; border-radius: 13px; gap: 8px; }
-.floating-check-card > span { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 8px; color: #fff; background: var(--success); font-size: 10px; }
-.floating-check-card div { display: flex; flex-direction: column; }
-.floating-check-card strong { color: #3d3f52; font-size: 9px; }
-.floating-check-card small { color: #979aaa; font-size: 6px; }
+.start-panel { padding: clamp(20px, 4vw, 36px); background: white; border: 1px solid #e6e6f7; border-radius: 26px; box-shadow: 0 24px 70px #39398819; }
+.start-panel h2 { font-size: 21px; margin: 0 0 18px; }
+.start-panel a { display: flex; align-items: center; gap: 16px; padding: 16px 10px; border-radius: 16px; color: #30324d; }
+.start-panel a:hover, .start-panel a:focus-visible { background: #f6f6ff; }
+.start-panel a > span { display: grid; place-items: center; flex: none; width: 48px; height: 48px; color: #5656ce; background: #eeeeff; border-radius: 15px; }
+.start-panel a:nth-child(odd) > span { color: #147e81; background: #e1f8f4; }
+.start-panel svg { width: 23px; }
+.start-panel a > svg { margin-left: auto; width: 16px; color: #777b98; }
+.start-panel small { display: block; margin-top: 4px; color: #646781; line-height: 1.5; }
 
 .content-section { max-width: 1184px; padding: 100px 28px; margin: auto; }
 .section-intro { max-width: 680px; margin: 0 auto 46px; text-align: center; }
@@ -419,13 +335,6 @@ const features = [
   .hero-actions { align-items: stretch; flex-direction: column; }
   .hero-assurances { gap: 8px 12px; }
   .hero-visual { padding-top: 15px; }
-  .preview-window { transform: none; }
-  .preview-layout { min-height: 330px; grid-template-columns: 42px 1fr; }
-  .preview-main { padding: 16px 13px; }
-  .preview-content { grid-template-columns: 1fr; }
-  .preview-focus, .preview-bars { display: none; }
-  .floating-match-card { right: -6px; bottom: -15px; }
-  .floating-check-card { top: -8px; left: -4px; }
   .content-section { padding: 72px 18px; }
   .feature-grid { grid-template-columns: 1fr; }
   .feature-card { min-height: auto; }

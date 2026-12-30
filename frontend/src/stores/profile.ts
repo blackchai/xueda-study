@@ -1,13 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 
-import { initialProfile } from '@/mocks/data'
 import { matchingDataApi } from '@/services/matchingData'
 import type { UserProfile } from '@/types/models'
 import { cloneValue, loadStored, saveStored, STORAGE_KEYS } from '@/utils/storage'
 
 export const useProfileStore = defineStore('profile', () => {
-  const apiMode = import.meta.env.VITE_BUSINESS_DATA_MODE !== 'mock'
+  const apiMode = import.meta.env.MODE !== 'test' || import.meta.env.VITE_BUSINESS_DATA_MODE !== 'mock'
   function emptyProfile(): UserProfile {
     return {
       id: '', name: '同学', avatar: '学', school: '', major: '', bio: '',
@@ -15,7 +14,7 @@ export const useProfileStore = defineStore('profile', () => {
       publicProfile: false, allowInvites: false, checkinReminder: false, timezone: 'Asia/Shanghai',
     }
   }
-  const profile = ref<UserProfile>(apiMode ? emptyProfile() : loadStored(STORAGE_KEYS.profile, initialProfile))
+  const profile = ref<UserProfile>(apiMode ? emptyProfile() : loadStored(STORAGE_KEYS.profile, emptyProfile()))
   const loading = ref(false)
   const saving = ref(false)
   const error = ref('')
@@ -75,7 +74,7 @@ export const useProfileStore = defineStore('profile', () => {
 
   function resetProfile(): void {
     if (apiMode) return
-    profile.value = cloneValue(initialProfile)
+    profile.value = emptyProfile()
   }
 
   return { profile, apiMode, loading, saving, error, initialized, initialize, updateProfile, clearAccountData, resetProfile }

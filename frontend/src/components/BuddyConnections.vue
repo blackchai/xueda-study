@@ -124,7 +124,7 @@ defineExpose({ refresh: load })
   <NotificationList v-if="tab === 'notifications'" ref="notificationPanel" />
   <section v-else class="connection-panel surface-card" :aria-label="title">
     <div class="connection-heading">
-      <div><h2>{{ title }}</h2><p>共 {{ total }} 条 · 账号间状态通过服务端同步</p></div>
+      <div><h2>{{ title }}</h2><p>共 {{ total }} 条</p></div>
       <div class="panel-tools">
         <el-select v-if="tab === 'incoming' || tab === 'outgoing'" v-model="status" placeholder="全部状态" aria-label="邀请状态筛选" clearable @change="page = 1; load()">
           <el-option v-for="(label, value) in statusNames" :key="value" :label="label" :value="value" />
@@ -171,7 +171,7 @@ defineExpose({ refresh: load })
           </div>
         </article>
       </div>
-      <EmptyState v-else :title="`暂无${title}`" :description="tab === 'mine' ? '接受一条真实邀请后，你们会出现在彼此的搭子列表。' : '数据更新后，点击刷新列表即可查看。'" />
+      <EmptyState v-else :title="`暂无${title}`" :description="tab === 'mine' ? '接受邀请后，你们会出现在彼此的搭子列表。' : '数据更新后，点击刷新列表即可查看。'" />
     </template>
     <el-pagination v-if="total > pageSize" class="panel-pagination" :current-page="page" :page-size="pageSize" :total="total" layout="prev, pager, next" @current-change="changePage" />
     <el-drawer :model-value="!!space" title="双人共学空间" size="min(100vw, 620px)" destroy-on-close @close="closeSpace">

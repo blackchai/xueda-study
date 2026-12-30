@@ -194,7 +194,6 @@ async function submit(): Promise<void> {
           </el-form-item>
             <div v-if="mode === 'login'" class="form-meta">
             <el-checkbox v-model="rememberMe">记住我（仅限私人设备）</el-checkbox>
-            <button type="button" @click="ElMessage.info('暂未开放密码找回')">忘记密码？</button>
             </div>
           <el-form-item v-else prop="agreement"><el-checkbox v-model="form.agreement">我已阅读并同意用户协议与隐私说明</el-checkbox></el-form-item>
           <el-button class="submit-button" type="primary" native-type="submit" :loading="loading">{{ mode === 'login' ? '登录并进入工作台' : '注册账号' }}</el-button>
