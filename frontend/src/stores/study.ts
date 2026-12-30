@@ -58,14 +58,16 @@ export const useStudyStore = defineStore('study', () => {
   )
 
   const activeGoals = computed(() => goals.value.filter((goal) => goal.status === '进行中'))
-  const today = computed(() => dayjs().format('YYYY-MM-DD'))
-  const todayTasks = computed(() =>
-    activeGoals.value.flatMap((goal) =>
-      goal.tasks
-        .filter((task) => task.dueDate === today.value)
-        .map((task) => ({ ...task, goalId: goal.id, goalTitle: goal.title, goalColor: goal.color })),
-    ),
-  )
+  const today = ref(dayjs().format('YYYY-MM-DD'))
+  function refreshDate(): void { today.value = dayjs().format('YYYY-MM-DD') }
+  const goalTasks = computed(() => goals.value.flatMap(goal =>
+    goal.tasks.map(task => ({
+      ...task, goalId: goal.id, goalTitle: goal.title, goalColor: goal.color, goalStatus: goal.status,
+    })),
+  ))
+  const todayTasks = computed(() => goalTasks.value.filter(task =>
+    task.goalStatus === '进行中' && task.dueDate === today.value,
+  ))
   const totalMinutes = computed(() => checkins.value.reduce((sum, item) => sum + item.duration, 0))
   const totalCompletedTasks = computed(() =>
     goals.value.reduce((sum, goal) => sum + goal.tasks.filter((task) => task.completed).length, 0),
@@ -272,6 +274,9 @@ export const useStudyStore = defineStore('study', () => {
     initialized,
     error,
     activeGoals,
+    today,
+    refreshDate,
+    goalTasks,
     todayTasks,
     totalMinutes,
     totalCompletedTasks,

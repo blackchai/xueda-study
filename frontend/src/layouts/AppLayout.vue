@@ -29,7 +29,10 @@ const profileStore = useProfileStore()
 const studyStore = useStudyStore()
 const notifications = useNotificationStore()
 let notificationTimer: number | undefined
-function syncNotifications(): void { if (document.visibilityState === 'visible' && navigator.onLine) void notifications.refreshCount() }
+function refreshLayout(): void {
+  studyStore.refreshDate()
+  if (document.visibilityState === 'visible' && navigator.onLine) void notifications.refreshCount()
+}
 setExpiryHandler(() => {
   setExpiryHandler()
   notifications.reset()
@@ -64,10 +67,10 @@ function navigate(path: string): void {
 }
 
 onMounted(() => {
-  syncNotifications()
-  notificationTimer = window.setInterval(syncNotifications, 60_000)
-  document.addEventListener('visibilitychange', syncNotifications)
-  window.addEventListener('online', syncNotifications)
+  refreshLayout()
+  notificationTimer = window.setInterval(refreshLayout, 60_000)
+  document.addEventListener('visibilitychange', refreshLayout)
+  window.addEventListener('online', refreshLayout)
   updateViewport()
   window.addEventListener('resize', updateViewport)
   void studyStore.initialize().catch(() => {
@@ -85,8 +88,8 @@ onBeforeUnmount(() => {
   setExpiryHandler()
   window.removeEventListener('resize', updateViewport)
   window.clearInterval(notificationTimer)
-  document.removeEventListener('visibilitychange', syncNotifications)
-  window.removeEventListener('online', syncNotifications)
+  document.removeEventListener('visibilitychange', refreshLayout)
+  window.removeEventListener('online', refreshLayout)
   notifications.reset()
 })
 </script>

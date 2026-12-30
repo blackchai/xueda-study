@@ -157,6 +157,7 @@ async function saveTask(): Promise<void> {
     return
   }
   try {
+    if (!taskForm.value.dueDate) { ElMessage.warning('请选择截止日期'); return }
     if (editingTaskId.value) {
       await studyStore.updateTask(selectedGoalId.value, editingTaskId.value, {
         title: taskForm.value.title.trim(),
@@ -166,7 +167,11 @@ async function saveTask(): Promise<void> {
       ElMessage.success('任务已更新')
     } else {
       await studyStore.addTask(selectedGoalId.value, { ...taskForm.value, title: taskForm.value.title.trim(), completed: false })
-      ElMessage.success('任务已添加')
+      studyStore.refreshDate()
+      const destination = selectedGoal.value?.status !== '进行中' ? '目标已暂停或已完成'
+        : taskForm.value.dueDate === studyStore.today ? '今天截止'
+        : taskForm.value.dueDate < studyStore.today ? '已逾期' : '接下来'
+      ElMessage.success(`任务已添加，可在工作台「${destination}」查看`)
     }
     editingTaskId.value = null
     taskForm.value = { title: '', dueDate: dayjs().format('YYYY-MM-DD'), estimatedMinutes: 60 }
@@ -356,7 +361,7 @@ function statusType(status: GoalStatus): 'success' | 'warning' | 'info' {
           <el-button type="primary" @click="saveTask">{{ editingTaskId ? '保存' : '添加' }}</el-button>
           <el-button v-if="editingTaskId" @click="cancelTaskEdit">取消</el-button>
         </div>
-        <p class="task-editor__hint">预计时长单位为分钟；任务完成状态会直接影响目标进度。</p>
+        <p class="task-editor__hint">截止日期选今天，进行中目标的任务会计入工作台今日进度。</p>
         <div v-if="selectedGoal?.tasks.length" class="managed-task-list">
           <article v-for="task in selectedGoal.tasks" :key="task.id" :class="{ done: task.completed }">
             <el-checkbox :model-value="task.completed" :aria-label="`切换任务状态：${task.title}`" @change="toggleTask(selectedGoal?.id ?? '', task.id)" />

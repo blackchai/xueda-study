@@ -19,7 +19,21 @@ const topMatch = ref<RecommendedBuddy>()
 const matchError = ref('')
 
 const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-const dateLabel = `${dayjs().format('M 月 D 日')} · ${weekdays[dayjs().day()]}`
+studyStore.refreshDate()
+const dateLabel = computed(() => {
+  const today = dayjs(studyStore.today)
+  return `${today.format('M 月 D 日')} · ${weekdays[today.day()]}`
+})
+const taskSections = computed(() => {
+  const pending = studyStore.goalTasks.filter(t => !t.completed && t.goalStatus === '进行中')
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+  return [
+    { title: '今天截止', tasks: studyStore.todayTasks },
+    { title: '已逾期', tasks: pending.filter(t => t.dueDate < studyStore.today) },
+    { title: '接下来', tasks: pending.filter(t => t.dueDate > studyStore.today) },
+    { title: '目标已暂停或已完成', tasks: studyStore.goalTasks.filter(t => !t.completed && t.goalStatus !== '进行中') },
+  ]
+})
 const completedToday = computed(() => studyStore.todayTasks.filter((task) => task.completed).length)
 const todayPercentage = computed(() =>
   studyStore.todayTasks.length ? Math.round((completedToday.value / studyStore.todayTasks.length) * 100) : 0,
@@ -75,36 +89,40 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
     <div class="dashboard-grid">
       <section class="today-panel surface-card">
         <div class="section-title">
-          <div><h2>今日任务</h2><p>优先完成最重要的三件事</p></div>
+          <div><h2>今日任务</h2><p>完成度仅统计进行中目标里今天截止的任务</p></div>
           <RouterLink class="text-button" to="/goals">管理目标 <Right /></RouterLink>
         </div>
-        <div v-if="studyStore.todayTasks.length" class="task-list">
-          <label
-            v-for="task in studyStore.todayTasks"
-            :key="task.id"
-            class="task-item"
-            :class="{ 'is-done': task.completed }"
-          >
-            <el-checkbox
-              :model-value="task.completed"
-              :aria-label="`${task.completed ? '取消完成' : '标记完成'}：${task.title}`"
-              @change="toggleTask(task.goalId, task.id)"
-            />
-            <span class="task-item__color" :style="{ background: task.goalColor }"></span>
-            <span class="task-item__copy">
-              <strong>{{ task.title }}</strong>
-              <small>{{ task.goalTitle }} · 预计 {{ task.estimatedMinutes }} 分钟</small>
-            </span>
-            <span class="task-item__status">{{ task.completed ? '已完成' : '待完成' }}</span>
-          </label>
-        </div>
-        <EmptyState v-else title="今天还没有任务" description="在目标管理中添加一项今天要完成的任务吧。">
-          <el-button type="primary" @click="$router.push('/goals')">添加任务</el-button>
-        </EmptyState>
         <div v-if="studyStore.todayTasks.length" class="today-progress">
           <div><span>今日完成度</span><strong>{{ todayPercentage }}%</strong></div>
           <el-progress :percentage="todayPercentage" :show-text="false" :stroke-width="9" />
         </div>
+        <p v-if="!studyStore.todayTasks.length && !studyStore.loading">今天没有到期任务</p>
+        <template v-for="section in taskSections" :key="section.title">
+          <div v-if="section.tasks.length" class="task-list">
+            <h3>{{ section.title }} · {{ section.tasks.length }}</h3>
+            <label
+              v-for="task in section.tasks"
+              :key="task.id"
+              class="task-item"
+              :class="{ 'is-done': task.completed }"
+            >
+              <el-checkbox
+                :model-value="task.completed"
+                :aria-label="`${task.completed ? '取消完成' : '标记完成'}：${task.title}`"
+                @change="toggleTask(task.goalId, task.id)"
+              />
+              <span class="task-item__color" :style="{ background: task.goalColor }"></span>
+              <span class="task-item__copy">
+                <strong>{{ task.title }}</strong>
+                <small>{{ task.goalTitle }} · {{ task.dueDate }} 截止 · 预计 {{ task.estimatedMinutes }} 分钟</small>
+              </span>
+              <span class="task-item__status">{{ task.goalStatus !== '进行中' ? task.goalStatus : task.completed ? '已完成' : '待完成' }}</span>
+            </label>
+          </div>
+        </template>
+        <EmptyState v-if="!studyStore.loading && !taskSections.some(group => group.tasks.length)" title="暂无待安排的任务" description="在目标管理里添加任务，选择今天作为截止日期即可计入今日进度。">
+          <el-button type="primary" @click="$router.push('/goals')">添加任务</el-button>
+        </EmptyState>
       </section>
 
       <aside class="focus-panel">
@@ -175,7 +193,8 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
 .dashboard-grid { display: grid; align-items: stretch; gap: 20px; grid-template-columns: minmax(0, 1.75fr) minmax(260px, 0.75fr); }
 .today-panel { padding: 24px; }
 .section-title .text-button svg { width: 14px; }
-.task-list { display: flex; flex-direction: column; }
+.task-list { display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; }
+.task-list h3 { font-size: 14px; margin: 16px 0 0; color: var(--text-secondary); }
 .task-item { position: relative; display: flex; min-width: 0; align-items: center; padding: 15px 4px; border-bottom: 1px solid #f0f1f5; cursor: pointer; gap: 12px; }
 .task-item:hover { background: linear-gradient(90deg, transparent, #fafaff, transparent); }
 .task-item__color { width: 4px; height: 32px; flex: 0 0 auto; border-radius: 4px; opacity: 0.65; }
