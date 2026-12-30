@@ -2,6 +2,28 @@ import type { ApiResponse } from '@/types/api'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
+let onExpired: (() => void) | undefined
+
+export function setExpiryHandler(handler?: () => void): void {
+  onExpired = handler
+}
+
+async function send(path: string, init?: RequestInit): Promise<Response> {
+  const handler = onExpired
+  let response: Response
+  try {
+    response = await fetch(API_BASE_URL + path, {
+      ...init, credentials: 'include',
+      headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
+      signal: init?.signal ?? AbortSignal.timeout(60000),
+    })
+  } catch {
+    throw new ApiError('无法连接服务或请求超时，请检查网络后重试', 0, undefined, 'NETWORK_ERROR')
+  }
+  if (response.status === 401 && handler === onExpired && path !== '/auth/login') handler?.()
+  return response
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -15,20 +37,7 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<ApiResponse<T>> {
-  let response: Response
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...init?.headers,
-      },
-    })
-  } catch {
-    throw new ApiError('无法连接服务，请确认后端已启动', 0, undefined, 'NETWORK_ERROR')
-  }
-
+  const response = await send(path, init)
   let payload: ApiResponse<T> | undefined
   try {
     payload = (await response.json()) as ApiResponse<T>
@@ -53,16 +62,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<ApiR
 }
 
 export async function requestNoContent(path: string, init?: RequestInit): Promise<void> {
-  let response: Response
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      credentials: 'include',
-      headers: { ...init?.headers },
-    })
-  } catch {
-    throw new ApiError('无法连接服务，请确认后端已启动', 0, undefined, 'NETWORK_ERROR')
-  }
+  const response = await send(path, init)
   if (!response.ok) {
     let message = '请求失败'
     let code: number | string | undefined

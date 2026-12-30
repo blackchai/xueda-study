@@ -6,7 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import BrandLogo from '@/components/BrandLogo.vue'
 import { studyMateApi } from '@/services/api'
-import { setAuthenticatedUser } from '@/services/authSession'
+import { getAuthenticatedUser, setAuthenticatedUser } from '@/services/authSession'
 import { ApiError } from '@/services/httpClient'
 import { useProfileStore } from '@/stores/profile'
 import { useStudyStore } from '@/stores/study'
@@ -18,6 +18,9 @@ const router = useRouter()
 const mode = ref<AuthMode>(route.query.mode === 'register' ? 'register' : 'login')
 const formRef = ref<FormInstance>()
 const loading = ref(false)
+const rememberMe = ref(false)
+const retryMessage = ref('')
+const checkFailed = ref(route.query.retry === '1')
 const form = reactive({
   username: '',
   email: '',
@@ -29,7 +32,7 @@ const form = reactive({
 
 const title = computed(() => (mode.value === 'login' ? '账号密码登录' : '创建学搭账号'))
 const subtitle = computed(() => (mode.value === 'login'
-  ? '继续今天的计划，别让已经建立的节奏停下来。'
+  ? '登录后继续你的学习计划。'
   : '使用用户名、邮箱和密码创建你的独立学习账号。'))
 
 function validatePassword(_rule: unknown, value: string, callback: (error?: Error) => void): void {
@@ -73,26 +76,38 @@ const rules: FormRules = {
 }
 
 function switchMode(next: AuthMode): void {
+  if (loading.value) return
+  retryMessage.value = ''
   mode.value = next
   formRef.value?.clearValidate()
-  void router.replace({ query: next === 'register' ? { mode: 'register' } : {} })
+  void router.replace({ query: { ...route.query, mode: next === 'register' ? 'register' : undefined } })
 }
 
 function safeRedirect(): string {
-  return typeof route.query.redirect === 'string'
-    && route.query.redirect.startsWith('/')
-    && !route.query.redirect.startsWith('//')
-    ? route.query.redirect
-    : '/dashboard'
+  const path = route.query.redirect
+  if (typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') && !path.includes('\\')
+    && router.resolve(path).matched.some(record => record.meta.requiresAuth)) return path
+  return '/dashboard'
+}
+
+async function retrySession(): Promise<void> {
+  if (loading.value) return
+  loading.value = true
+  try {
+    await getAuthenticatedUser(true)
+    await router.replace(safeRedirect())
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) checkFailed.value = false
+    else ElMessage.error('仍无法连接，请稍后重试')
+  } finally { loading.value = false }
 }
 
 async function submit(): Promise<void> {
-  if (!formRef.value) return
-  const valid = await formRef.value.validate().catch(() => false)
-  if (!valid) return
-
+  if (loading.value || !formRef.value) return
   loading.value = true
+  retryMessage.value = ''
   try {
+    if (!await formRef.value.validate().catch(() => false)) return
     if (mode.value === 'register') {
       await studyMateApi.register({
         username: form.username,
@@ -104,19 +119,21 @@ async function submit(): Promise<void> {
       form.password = ''
       form.confirmPassword = ''
       mode.value = 'login'
-      await router.replace({})
+      await router.replace({ query: { redirect: route.query.redirect } })
       ElMessage.success('注册成功，请使用新账号登录')
       return
     }
 
-    const result = await studyMateApi.login({ account: form.account, password: form.password })
+    const result = await studyMateApi.login({ account: form.account, password: form.password, rememberMe: rememberMe.value })
     useProfileStore().clearAccountData()
     useStudyStore().clearAccountData()
     setAuthenticatedUser(result.data)
     ElMessage.success('登录成功')
-    await router.push(safeRedirect())
+    await router.replace(safeRedirect())
   } catch (error) {
-    ElMessage.error(error instanceof ApiError ? error.message : '操作失败，请稍后重试')
+    if (error instanceof ApiError && (error.status === 0 || error.status >= 500)) {
+      retryMessage.value = '暂时无法确认结果，请检查网络后重试。'
+    } else ElMessage.error(error instanceof ApiError ? error.message : '操作失败，请稍后重试')
   } finally {
     loading.value = false
   }
@@ -133,7 +150,7 @@ async function submit(): Promise<void> {
         <h1>一份计划很容易开始，<br />一段同行更容易坚持。</h1>
         <p>设定目标、记录专注、匹配同频搭子。在学搭，每一天的认真都有人看见。</p>
         <ul>
-          <li><span><Check /></span><div><strong>安全账号登录</strong><small>Argon2id 密码保护与 HttpOnly 会话</small></div></li>
+          <li><span><Check /></span><div><strong>安全账号登录</strong><small>在公共电脑上使用后，请记得退出登录</small></div></li>
           <li><span><Check /></span><div><strong>节奏清晰可见</strong><small>用打卡日历看见每一次积累</small></div></li>
           <li><span><Check /></span><div><strong>同行有据</strong><small>四维算法解释每一次搭子推荐</small></div></li>
         </ul>
@@ -153,7 +170,9 @@ async function submit(): Promise<void> {
           <button type="button" :class="{ active: mode === 'login' }" role="tab" :aria-selected="mode === 'login'" @click="switchMode('login')">登录</button>
           <button type="button" :class="{ active: mode === 'register' }" role="tab" :aria-selected="mode === 'register'" @click="switchMode('register')">注册</button>
         </div>
-        <div class="prototype-alert"><span>安全提示</span>密码只会通过 API 发送给服务端并哈希保存；浏览器不会将密码或会话凭证写入 LocalStorage。</div>
+        <div v-if="retryMessage" class="notice" role="alert">{{ retryMessage }} <el-button link type="primary" :disabled="loading" @click="submit">重试</el-button></div>
+        <div v-else-if="checkFailed" class="notice" role="alert">无法确认登录状态。<el-button link type="primary" :disabled="loading" @click="retrySession">重新连接</el-button></div>
+        <p v-else-if="route.query.expired" class="notice">登录已失效，请重新登录后继续。</p>
 
         <el-form ref="formRef" :model="form" :rules="rules" label-position="top" size="large" @submit.prevent="submit">
           <template v-if="mode === 'register'">
@@ -168,18 +187,19 @@ async function submit(): Promise<void> {
             <el-input v-model.trim="form.account" placeholder="输入用户名或邮箱" autocomplete="username"><template #prefix><User /></template></el-input>
           </el-form-item>
             <el-form-item label="密码" prop="password">
-            <el-input v-model="form.password" type="password" show-password placeholder="至少 8 位，包含字母和数字" :autocomplete="mode === 'login' ? 'current-password' : 'new-password'" @keyup.enter="mode === 'login' && submit()"><template #prefix><Lock /></template></el-input>
+            <el-input v-model="form.password" type="password" show-password placeholder="至少 8 位，包含字母和数字" :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"><template #prefix><Lock /></template></el-input>
             </el-form-item>
           <el-form-item v-if="mode === 'register'" label="确认密码" prop="confirmPassword">
-            <el-input v-model="form.confirmPassword" type="password" show-password placeholder="再次输入密码" autocomplete="new-password" @keyup.enter="submit"><template #prefix><Lock /></template></el-input>
+            <el-input v-model="form.confirmPassword" type="password" show-password placeholder="再次输入密码" autocomplete="new-password"><template #prefix><Lock /></template></el-input>
           </el-form-item>
             <div v-if="mode === 'login'" class="form-meta">
-            <span>会话将按服务端有效期保持</span>
-            <button type="button" @click="ElMessage.info('密码找回功能将在下一阶段接入')">忘记密码？</button>
+            <el-checkbox v-model="rememberMe">记住我（仅限私人设备）</el-checkbox>
+            <button type="button" @click="ElMessage.info('暂未开放密码找回')">忘记密码？</button>
             </div>
           <el-form-item v-else prop="agreement"><el-checkbox v-model="form.agreement">我已阅读并同意用户协议与隐私说明</el-checkbox></el-form-item>
           <el-button class="submit-button" type="primary" native-type="submit" :loading="loading">{{ mode === 'login' ? '登录并进入工作台' : '注册账号' }}</el-button>
         </el-form>
+        <p class="switch-copy"><RouterLink to="/terms" target="_blank" rel="noopener">用户协议</RouterLink> · <RouterLink to="/privacy" target="_blank" rel="noopener">隐私说明</RouterLink></p>
         <p class="switch-copy">
           {{ mode === 'login' ? '第一次来到学搭？' : '已经有账号？' }}
           <button type="button" @click="switchMode(mode === 'login' ? 'register' : 'login')">{{ mode === 'login' ? '立即注册' : '返回登录' }}</button>
@@ -223,8 +243,8 @@ async function submit(): Promise<void> {
 .account-mode-tabs button.active { color: var(--primary); background: #fff; }
 .auth-card h2 { margin: 0; color: #292a3e; font-size: 29px; letter-spacing: -0.04em; }
 .auth-subtitle { margin: 8px 0 20px; color: var(--text-secondary); font-size: 12px; line-height: 1.65; }
-.prototype-alert { padding: 10px 12px; margin-bottom: 19px; border: 1px solid #e3e4fb; border-radius: 10px; color: #666a83; background: #f6f6ff; font-size: 10px; line-height: 1.6; }
-.prototype-alert span { margin-right: 5px; color: var(--primary-dark); font-weight: 850; }
+.notice { padding: 10px 12px; margin-bottom: 19px; border: 1px solid #e3e4fb; border-radius: 10px; color: #666a83; background: #f6f6ff; font-size: 10px; line-height: 1.6; }
+.switch-copy a { margin-right: 5px; color: var(--primary-dark); font-weight: 850; }
 .form-meta { display: flex; align-items: center; justify-content: space-between; margin: -5px 0 18px; }
 .form-meta button, .switch-copy button { padding: 0; border: 0; color: var(--primary); background: transparent; cursor: pointer; font-size: 12px; font-weight: 700; }
 .submit-button, .demo-button { width: 100%; min-height: 44px; }

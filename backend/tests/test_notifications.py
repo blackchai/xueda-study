@@ -197,7 +197,7 @@ async def test_secure_cookie_cors_revocation_and_expiry(app):
         assert denied.status_code == 400 and 'access-control-allow-origin' not in denied.headers
         app.state.settings.auth_cookie_secure = True
         client.base_url = 'https://testserver'
-        response = await login(client, 'secure_user')
+        response = await login(client, 'secure_user', remember=True)
         assert response.status_code == 200
         assert all(value in response.headers['set-cookie'] for value in ('HttpOnly', 'Secure', 'SameSite=lax', 'Max-Age='))
         old = client.cookies.get('studymate_session')

@@ -11,12 +11,13 @@ import {
   UserFilled,
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import BrandLogo from '@/components/BrandLogo.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import { clearAuthenticatedUser, getAuthenticatedUser } from '@/services/authSession'
+import { setExpiryHandler } from '@/services/httpClient'
 import { useNotificationStore } from '@/stores/notifications'
 import { useProfileStore } from '@/stores/profile'
 import { useStudyStore } from '@/stores/study'
@@ -29,10 +30,11 @@ const studyStore = useStudyStore()
 const notifications = useNotificationStore()
 let notificationTimer: number | undefined
 function syncNotifications(): void { if (document.visibilityState === 'visible' && navigator.onLine) void notifications.refreshCount() }
-watch(() => notifications.expired, expired => {
-  if (!expired) return
+setExpiryHandler(() => {
+  setExpiryHandler()
+  notifications.reset()
   clearAuthenticatedUser(); studyStore.clearAccountData(); profileStore.clearAccountData()
-  void router.replace({ name: 'auth', query: { redirect: route.fullPath } })
+  void router.replace({ name: 'auth', query: { redirect: route.fullPath, expired: '1' } })
 })
 const mobileMenuOpen = ref(false)
 const compactSidebar = ref(false)
@@ -80,6 +82,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  setExpiryHandler()
   window.removeEventListener('resize', updateViewport)
   window.clearInterval(notificationTimer)
   document.removeEventListener('visibilitychange', syncNotifications)

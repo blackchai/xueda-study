@@ -27,10 +27,10 @@ async def register(client: AsyncClient, username: str, email: str):
     )
 
 
-async def login(client: AsyncClient, account: str, password: str = PASSWORD):
+async def login(client: AsyncClient, account: str, password: str = PASSWORD, *, remember: bool = False):
     return await client.post(
         "/api/v1/auth/login",
-        json={"account": account, "password": password},
+        json={"account": account, "password": password, "rememberMe": remember},
     )
 
 
@@ -263,3 +263,30 @@ def test_production_settings_normalize_managed_postgres_url():
     )
     settings.validate_for_startup()
     assert settings.database_url.startswith("postgresql+asyncpg://")
+
+
+async def test_session_choice_and_account_actions(app):
+    async with client_for(app) as a, client_for(app) as b, client_for(app) as other:
+        await register(a, "alice", "alice@example.com")
+        await register(other, "other", "other@example.com")
+        await login(other, "other")
+        assert "max-age" not in (await login(a, "alice")).headers["set-cookie"].lower()
+        saved = await b.post("/api/v1/auth/login", json={"account": "alice", "password": PASSWORD, "rememberMe": True})
+        assert "max-age=2592000" in saved.headers["set-cookie"].lower()
+        path = "/api/v1/auth/change-password"
+        data = {"currentPassword": "wrong", "newPassword": "NextPassword2026"}
+        assert (await a.post(path, json=data)).status_code == 400
+        data["currentPassword"] = PASSWORD
+        for invalid, status in [(PASSWORD, 400), ("short", 422), ("nodigits", 422)]:
+            assert (await a.post(path, json={**data, "newPassword": invalid})).status_code == status
+        assert (await b.get("/api/v1/auth/me")).status_code == 200
+        assert (await a.post(path, json=data)).status_code == 204
+        assert (await a.get("/api/v1/auth/me")).status_code == 401
+        assert (await b.get("/api/v1/auth/me")).status_code == 401
+        assert (await login(a, "alice")).status_code == 401
+        for client in (a, b):
+            assert (await login(client, "alice", data["newPassword"])).status_code == 200
+        assert (await a.post("/api/v1/auth/logout-all")).status_code == 204
+        for client in (a, b):
+            assert (await client.get("/api/v1/auth/me")).status_code == 401
+        assert (await other.get("/api/v1/auth/me")).status_code == 200

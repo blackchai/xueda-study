@@ -2,12 +2,26 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 import { getAuthenticatedUser } from '@/services/authSession'
 
+import { ApiError } from '@/services/httpClient'
+
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'home',
     component: () => import('@/views/HomeView.vue'),
     meta: { title: '首页' },
+  },
+  {
+    path: '/terms',
+    name: 'terms',
+    component: () => import('@/views/PolicyView.vue'),
+    meta: { title: '用户协议' },
+  },
+  {
+    path: '/privacy',
+    name: 'privacy',
+    component: () => import('@/views/PolicyView.vue'),
+    meta: { title: '隐私说明' },
   },
   {
     path: '/auth',
@@ -89,10 +103,10 @@ router.beforeEach(async (to) => {
   try {
     await getAuthenticatedUser()
     return true
-  } catch {
+  } catch (error) {
     return {
       name: 'auth',
-      query: { redirect: to.fullPath },
+      query: { redirect: to.fullPath, retry: error instanceof ApiError && error.status === 401 ? undefined : '1' },
     }
   }
 })

@@ -42,3 +42,15 @@ export async function logoutAuthenticatedUser(): Promise<void> {
     clearAuthenticatedUser()
   }
 }
+
+export async function logoutAllDevices(): Promise<void> {
+  await requestNoContent('/auth/logout-all', { method: 'POST' })
+  clearAuthenticatedUser()
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await requestNoContent('/auth/change-password', {
+    method: 'POST', body: JSON.stringify({ currentPassword, newPassword }),
+  })
+  clearAuthenticatedUser()
+}

@@ -5,7 +5,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import PageHeader from '@/components/PageHeader.vue'
-import { getAuthenticatedUser, logoutAuthenticatedUser } from '@/services/authSession'
+import { changePassword, getAuthenticatedUser, logoutAllDevices, logoutAuthenticatedUser } from '@/services/authSession'
 import { useProfileStore } from '@/stores/profile'
 import { useStudyStore } from '@/stores/study'
 import {
@@ -104,16 +104,41 @@ async function resetPrototype(): Promise<void> {
   }
 }
 
-async function exitPrototype(): Promise<void> {
+const passwordOpen = ref(false)
+const working = ref(false)
+const password = ref({ current: '', next: '', confirm: '' })
+function resetPasswordForm(): void {
+  password.value = { current: '', next: '', confirm: '' }
+}
+
+async function finishSession(action: 'logout' | 'all' | 'password'): Promise<void> {
+  if (working.value) return
+  working.value = true
   try {
-    await logoutAuthenticatedUser()
+    if (action === 'all') {
+      const confirmed = await ElMessageBox.confirm('包括当前设备在内，所有设备都需要重新登录。', '退出全部设备', {
+        confirmButtonText: '确认退出', cancelButtonText: '取消',
+      }).then(() => true, () => false)
+      if (!confirmed) return
+      await logoutAllDevices()
+    } else if (action === 'password') {
+      const { current, next, confirm } = password.value
+      if (!current || next.length < 8 || next.length > 128 || !/[a-z]/i.test(next) || !/[0-9]/.test(next)) {
+        ElMessage.warning('请填写当前密码，新密码需为 8 至 128 位并包含字母和数字')
+        return
+      }
+      if (next !== confirm) { ElMessage.warning('两次输入的新密码不一致'); return }
+      await changePassword(current, next)
+      passwordOpen.value = false
+      resetPasswordForm()
+    } else await logoutAuthenticatedUser()
     profileStore.clearAccountData()
     studyStore.clearAccountData()
-    ElMessage.success('已安全退出登录')
-    await router.push('/auth')
-  } catch {
-    ElMessage.error('退出登录失败，请稍后重试')
-  }
+    ElMessage.success(action === 'password' ? '密码已修改，请重新登录' : action === 'all' ? '已退出全部设备' : '已安全退出登录')
+    await router.replace('/auth')
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '操作失败，请重试')
+  } finally { working.value = false }
 }
 </script>
 
@@ -227,9 +252,23 @@ async function exitPrototype(): Promise<void> {
         <section class="account-card surface-card">
           <span class="account-card__icon"><Lock /></span>
           <h2>账号与安全</h2>
-          <p>当前使用用户名或邮箱安全登录，会话令牌仅保存在 HttpOnly Cookie 中。</p>
-          <p v-if="account?.email">{{ account.username }} · {{ account.email }}</p>
-          <el-button @click="exitPrototype">退出登录</el-button>
+          <p class="email">绑定邮箱 · {{ account?.email || '—' }}</p>
+          <div class="account-actions">
+            <el-button :disabled="working" type="primary" plain @click="passwordOpen = true">修改密码</el-button>
+            <el-button :disabled="working" @click="finishSession('logout')">退出登录</el-button>
+            <el-button :disabled="working" type="danger" text @click="finishSession('all')">退出全部设备</el-button>
+          </div>
+          <el-dialog v-model="passwordOpen" title="修改密码" width="min(92vw, 420px)" destroy-on-close
+            :close-on-click-modal="false" :close-on-press-escape="!working" :show-close="!working" @closed="resetPasswordForm">
+            <el-form label-position="top" @submit.prevent="finishSession('password')">
+              <el-form-item label="当前密码"><el-input v-model="password.current" type="password" autocomplete="current-password" show-password /></el-form-item>
+              <el-form-item label="新密码"><el-input v-model="password.next" placeholder="8 至 128 位，包含字母和数字" type="password" autocomplete="new-password" show-password /></el-form-item>
+              <el-form-item label="确认新密码"><el-input v-model="password.confirm" type="password" autocomplete="new-password" show-password /></el-form-item>
+              <p>修改成功后，所有设备都需要重新登录。</p>
+              <el-button :disabled="working" @click="passwordOpen = false">取消</el-button>
+              <el-button native-type="submit" type="primary" :loading="working">确认修改</el-button>
+            </el-form>
+          </el-dialog>
         </section>
 
         <section class="data-card surface-card">
@@ -285,6 +324,9 @@ async function exitPrototype(): Promise<void> {
 .daily-target > span { flex: 1; }
 .daily-target small { color: var(--text-muted); font-size: 8px; }
 .account-card { text-align: center; }
+.account-card .email { font-size: 14px; overflow-wrap: anywhere; }
+.account-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.account-actions .el-button { margin: 0; }
 .account-card__icon { display: grid; width: 47px; height: 47px; margin: 0 auto 12px; place-items: center; border-radius: 15px; color: var(--primary); background: var(--primary-soft); }
 .account-card__icon svg { width: 21px; }
 .account-card h2, .data-card h2 { margin: 0; font-size: 14px; }

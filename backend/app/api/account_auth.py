@@ -4,7 +4,7 @@ import re
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,8 +61,21 @@ class RegisterPayload(BaseModel):
 class LoginPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    remember_me: bool = Field(default=False, alias="rememberMe", strict=True)
     account: str = Field(min_length=3, max_length=320)
     password: str = Field(min_length=1, max_length=128)
+
+
+class ChangePasswordPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str = Field(alias="currentPassword", min_length=1, max_length=128)
+    new_password: str = Field(alias="newPassword", min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        return RegisterPayload.validate_password(value)
 
 
 def auth_user_payload(user: User, profile: Profile) -> dict[str, object]:
@@ -76,11 +89,11 @@ def auth_user_payload(user: User, profile: Profile) -> dict[str, object]:
     }
 
 
-def set_session_cookie(response: JSONResponse, settings: Settings, token: str) -> None:
+def set_session_cookie(response: JSONResponse, settings: Settings, token: str, remember: bool) -> None:
     response.set_cookie(
         key=settings.auth_cookie_name,
         value=token,
-        max_age=settings.auth_session_days * 24 * 60 * 60,
+        max_age=settings.auth_session_days * 86400 if remember else None,
         httponly=True,
         secure=settings.auth_cookie_secure,
         samesite=settings.auth_cookie_samesite,
@@ -140,10 +153,10 @@ async def register(
         is_active=True,
     )
     db.add(user)
-    await db.flush()
-    profile = Profile(user_id=user.id, display_name=payload.username, onboarding_completed=False)
-    db.add(profile)
     try:
+        await db.flush()
+        profile = Profile(user_id=user.id, display_name=payload.username, onboarding_completed=False)
+        db.add(profile)
         await db.commit()
     except IntegrityError:
         await db.rollback()
@@ -166,7 +179,7 @@ async def login(
         raise ApiProblem(429, "LOGIN_RATE_LIMITED", "登录尝试过多，请稍后再试")
 
     user = await db.scalar(
-        select(User).where(or_(User.username == account, User.email == account))
+        select(User).where(or_(User.username == account, User.email == account)).with_for_update()
     )
     encoded_hash = user.password_hash if user and user.password_hash else DUMMY_PASSWORD_HASH
     password_ok = verify_password(payload.password, encoded_hash)
@@ -189,13 +202,13 @@ async def login(
         AuthSession(
             user_id=user.id,
             token_hash=hash_secret(raw_token),
-            expires_at=now + timedelta(days=settings.auth_session_days),
+            expires_at=now + (timedelta(days=settings.auth_session_days) if payload.remember_me else timedelta(hours=12)),
         )
     )
     await db.commit()
 
     response = JSONResponse(success(request, auth_user_payload(user, profile), "登录成功"))
-    set_session_cookie(response, settings, raw_token)
+    set_session_cookie(response, settings, raw_token, payload.remember_me)
     return response
 
 
@@ -221,6 +234,10 @@ async def logout(
         if auth_session and not auth_session.revoked_at:
             auth_session.revoked_at = utc_now()
             await db.commit()
+    return clear_cookie(settings)
+
+
+def clear_cookie(settings: Settings) -> Response:
     response = Response(status_code=204)
     response.delete_cookie(
         settings.auth_cookie_name,
@@ -229,3 +246,45 @@ async def logout(
         samesite=settings.auth_cookie_samesite,
     )
     return response
+
+
+async def revoke_all(db: AsyncSession, user: User, settings: Settings) -> Response:
+    await db.execute(update(AuthSession).where(
+        AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None)
+    ).values(revoked_at=utc_now()))
+    await db.commit()
+    return clear_cookie(settings)
+
+
+async def lock_account(db: AsyncSession, auth: AuthContext) -> User:
+    # Serialize password changes and revocation with login, then recheck the session.
+    user = await db.get(User, auth.user.id, with_for_update=True, populate_existing=True)
+    await db.refresh(auth.session)
+    if auth.session.revoked_at or as_utc(auth.session.expires_at) <= utc_now():
+        raise ApiProblem(401, "UNAUTHENTICATED", "登录会话已失效")
+    return user
+
+
+@router.post("/logout-all", status_code=204)
+async def logout_all(request: Request, auth: AuthContext = Depends(require_auth),
+                     db: AsyncSession = Depends(get_db)):
+    return await revoke_all(db, await lock_account(db, auth), request.app.state.settings)
+
+
+@router.post("/change-password", status_code=204)
+async def change_password(payload: ChangePasswordPayload, request: Request,
+                          auth: AuthContext = Depends(require_auth), db: AsyncSession = Depends(get_db)):
+    settings = request.app.state.settings
+    user = await lock_account(db, auth)
+    key = hash_secret(f"change-password:{user.id}")
+    throttle = await db.get(LoginThrottle, key)
+    if throttle and throttle.locked_until and as_utc(throttle.locked_until) > utc_now():
+        raise ApiProblem(429, "PASSWORD_RATE_LIMITED", "尝试过多，请稍后再试")
+    if not user.password_hash or not verify_password(payload.current_password, user.password_hash):
+        await record_failed_login(db, key, settings)
+        raise ApiProblem(400, "WRONG_PASSWORD", "当前密码错误")
+    if payload.new_password == payload.current_password:
+        raise ApiProblem(400, "PASSWORD_UNCHANGED", "新密码不能与当前密码相同")
+    user.password_hash = hash_password(payload.new_password)
+    await db.execute(delete(LoginThrottle).where(LoginThrottle.key_hash == key))
+    return await revoke_all(db, user, settings)

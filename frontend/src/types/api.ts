@@ -20,6 +20,7 @@ export interface PageResult<T> {
 
 export interface LoginPayload {
   account: string
+  rememberMe?: boolean
   password: string
 }
 
