@@ -27,7 +27,7 @@ export interface BuddyRelation {
 
 export interface BuddyNotification {
   id: string
-  kind: 'buddy_request_received' | 'buddy_request_accepted' | 'buddy_request_rejected' | 'buddy_relation_removed' | 'group_join_requested' | 'group_join_approved' | 'group_join_rejected' | 'group_member_removed'
+  kind: 'buddy_chat' | 'buddy_schedule' | 'buddy_progress' | 'buddy_remind' | 'buddy_request_received' | 'buddy_request_accepted' | 'buddy_request_rejected' | 'buddy_relation_removed' | 'group_join_requested' | 'group_join_approved' | 'group_join_rejected' | 'group_member_removed'
   title: string
   actor: { id: string; name: string } | null
   requestId: string | null

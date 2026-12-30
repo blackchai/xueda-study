@@ -45,7 +45,7 @@ async function navigate(item: BuddyNotification): Promise<void> {
   if (busy.value) return
   if (!item.readAt && !await mark(item)) return
   // Only permit the known business routes, even if a server/proxy is misconfigured.
-  if (!/^\/(?:buddies(?:\?tab=(?:incoming|outgoing|mine))?|groups(?:\/[0-9a-f-]+(?:\?tab=requests)?)?)$/.test(item.href)) {
+  if (!/^\/(?:buddies(?:\?tab=(?:incoming|outgoing|mine(?:&space=[a-f0-9-]{36})?))?|groups(?:\/[0-9a-f-]+(?:\?tab=requests)?)?)$/.test(item.href)) {
     ElMessage.error('通知关联页面不可用'); return
   }
   await router.push(item.href)

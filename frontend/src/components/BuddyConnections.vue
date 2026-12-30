@@ -4,6 +4,8 @@ import dayjs from 'dayjs'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
+import { useRoute, useRouter } from 'vue-router'
+import BuddySpace from './BuddySpace.vue'
 import EmptyState from './EmptyState.vue'
 import PublicStudyProfile from './PublicStudyProfile.vue'
 import NotificationList from './NotificationList.vue'
@@ -18,6 +20,17 @@ const emit = defineEmits<{
   unreadChange: [count: number]
   navigate: [tab: ConnectionTab]
 }>()
+const route = useRoute()
+const router = useRouter()
+const space = ref('')
+watch([() => route.query.space, () => props.tab], ([id, tab]) => {
+  space.value = tab === 'mine' && typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id) ? id : ''
+}, { immediate: true })
+function closeSpace(): void {
+  space.value = ''
+  if (route.query.space) void router.replace('/buddies?tab=mine')
+  void load()
+}
 const loading = ref(false)
 const error = ref('')
 const busyId = ref('')
@@ -152,6 +165,7 @@ defineExpose({ refresh: load })
           <span class="avatar">{{ item.peer.avatar }}</span>
           <div class="item-copy"><strong>{{ item.peer.name }}</strong><p>{{ item.peer.categories.join('、') }} · {{ item.peer.tags.join('、') }}</p><small>成为搭子：{{ dayjs(item.createdAt).format('YYYY-MM-DD') }}</small></div>
           <div class="item-actions">
+            <el-button type="primary" @click="space = item.id">共学空间</el-button>
             <el-button @click="details(item.peer)">学习目标与计划</el-button>
             <el-button type="danger" plain :loading="busyId === item.id" :disabled="!!busyId" @click="unlink(item)">解除关系</el-button>
           </div>
@@ -160,6 +174,9 @@ defineExpose({ refresh: load })
       <EmptyState v-else :title="`暂无${title}`" :description="tab === 'mine' ? '接受一条真实邀请后，你们会出现在彼此的搭子列表。' : '数据更新后，点击刷新列表即可查看。'" />
     </template>
     <el-pagination v-if="total > pageSize" class="panel-pagination" :current-page="page" :page-size="pageSize" :total="total" layout="prev, pager, next" @current-change="changePage" />
+    <el-drawer :model-value="!!space" title="双人共学空间" size="min(100vw, 620px)" destroy-on-close @close="closeSpace">
+      <BuddySpace v-if="space" :key="space" :relation-id="space" />
+    </el-drawer>
     <el-drawer v-model="drawerOpen" title="公开学习资料" size="min(92vw, 440px)">
       <PublicStudyProfile v-if="selectedProfile" :profile="selectedProfile" />
     </el-drawer>

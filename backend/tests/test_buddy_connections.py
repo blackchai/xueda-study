@@ -298,3 +298,43 @@ async def test_database_rejects_duplicate_pending_pair(app, trio):
         with pytest.raises(IntegrityError):
             await db.flush()
         await db.rollback()
+
+
+async def test_private_space(app, trio):
+    from app.services.study_calendar import study_today
+    from app.models import utc_now
+    from datetime import timedelta
+    a, b, c, _, bid, _ = trio
+    _, rid = await establish(a, b, bid)
+    path = f"/api/v1/buddies/{rid}/space"
+    async def read(client):
+        return (await client.get(path)).json()["data"]
+    async def post(client, action, status=200, **kw):
+        r = await client.post(path, json=dict(action=action, **kw))
+        assert r.status_code == status, r.text
+        return r.json()["data"]
+    await post(c, "chat", 404, body="no")
+    assert (await c.get(path)).status_code == 404
+    await post(a, "chat", body="一起学习")
+    assert (await read(b))["messages"][0]["body"] == "一起学习"
+    await post(b, "remind")
+    await post(b, "remind", 429)
+    assert (await a.post("/api/v1/checkins", json=dict(date=str(study_today()), duration=47, content="保密正文", mood="好"))).status_code == 201
+    assert (await read(b))["peerMinutes"] is None
+    await post(a, "share", enabled=True)
+    assert (await read(b))["peerMinutes"] == 47 and "保密正文" not in (await b.get(path)).text
+    await post(a, "share", enabled=False)
+    assert (await read(b))["peerMinutes"] is None
+    for kind in ("meet", "plan"):
+        target = (await post(a, kind, body="复习", scheduled=(utc_now()+timedelta(days=1)).isoformat()))["id"]
+        await post(a, "accept", 409, target=target)
+        await post(b, "accept", target=target)
+        await post(a, "toggle", target=target)
+        assert (await read(b))["plans"][0]["peerDone"]
+        assert not (await read(b))["plans"][0]["myDone"]
+        await post(b, "toggle", target=target)
+        assert (await read(a))["plans"][0]["peerDone"]
+    assert (await b.get("/api/v1/notifications")).json()["data"]["items"][0]["href"].endswith("space="+rid)
+    await a.delete(f"/api/v1/buddies/{rid}")
+    assert (await b.get(path)).status_code == 404
+    await post(b, "chat", 404, body="no")

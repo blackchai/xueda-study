@@ -16,6 +16,7 @@ from app.api.account_auth import router as account_auth_router
 from app.api.checkins import router as checkins_router
 from app.api.goals import router as goals_router
 from app.api.profiles import router as profiles_router
+from app.api.buddy_space import router as space_router
 from app.api.buddies import router as buddies_router
 from app.api.buddy_requests import router as buddy_requests_router
 from app.api.notifications import router as notifications_router
@@ -171,6 +172,7 @@ def create_app(
     app.include_router(goals_router, prefix="/api/v1")
     app.include_router(checkins_router, prefix="/api/v1")
     app.include_router(profiles_router, prefix="/api/v1")
+    app.include_router(space_router, prefix="/api/v1")
     app.include_router(buddies_router, prefix="/api/v1")
     app.include_router(buddy_requests_router, prefix="/api/v1")
     app.include_router(notifications_router, prefix="/api/v1")

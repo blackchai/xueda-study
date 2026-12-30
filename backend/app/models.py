@@ -262,7 +262,7 @@ class BuddyRelation(Base):
 class Notification(Base):
     __tablename__ = "notifications"
     __table_args__ = (
-        CheckConstraint("kind IN ('buddy_request_received','buddy_request_accepted','buddy_request_rejected','buddy_relation_removed','group_join_requested','group_join_approved','group_join_rejected','group_member_removed')", name="ck_notification_kind"),
+        CheckConstraint("kind IN ('buddy_request_received','buddy_request_accepted','buddy_request_rejected','buddy_relation_removed','group_join_requested','group_join_approved','group_join_rejected','group_member_removed','buddy_chat','buddy_remind','buddy_schedule','buddy_progress')", name="ck_notification_kind"),
         Index("ix_notification_user_read_created", "user_id", "read_at", "created_at"),
     )
 
@@ -379,3 +379,19 @@ class GroupCheckinShare(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     share_content: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     shared_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class BuddyEntry(Base):
+    __tablename__ = "buddy_entries"
+    __table_args__ = (Index("ix_buddy_entry_stream", "relation_id", "kind", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    relation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("buddy_relations.id", ondelete="CASCADE"))
+    author: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(16))
+    body: Mapped[str] = mapped_column(String(1000), default="")
+    scheduled: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    author_done: Mapped[bool] = mapped_column(default=False)
+    peer_done: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
