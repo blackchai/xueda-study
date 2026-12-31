@@ -262,7 +262,7 @@ class BuddyRelation(Base):
 class Notification(Base):
     __tablename__ = "notifications"
     __table_args__ = (
-        CheckConstraint("kind IN ('buddy_request_received','buddy_request_accepted','buddy_request_rejected','buddy_relation_removed','group_join_requested','group_join_approved','group_join_rejected','group_member_removed','buddy_chat','buddy_remind','buddy_schedule','buddy_progress')", name="ck_notification_kind"),
+        CheckConstraint("kind IN ('buddy_request_received','buddy_request_accepted','buddy_request_rejected','buddy_relation_removed','group_join_requested','group_join_approved','group_join_rejected','group_member_removed','buddy_chat','buddy_remind','buddy_schedule','buddy_progress','group_remind','group_task','group_session')", name="ck_notification_kind"),
         Index("ix_notification_user_read_created", "user_id", "read_at", "created_at"),
     )
 
@@ -395,3 +395,36 @@ class BuddyEntry(Base):
     author_done: Mapped[bool] = mapped_column(default=False)
     peer_done: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class GroupPost(Base):
+    __tablename__ = "group_posts"
+    __table_args__ = (
+        ForeignKeyConstraint(["group_id", "author"], ["group_members.group_id", "group_members.user_id"], ondelete="CASCADE"),
+        ForeignKeyConstraint(["group_id", "checkin_id"], ["group_checkin_shares.group_id", "group_checkin_shares.checkin_id"], ondelete="CASCADE"),
+        UniqueConstraint("group_id", "id", name="uq_group_post_id"),
+        Index("ix_group_post_stream", "group_id", "kind", "created_at"),
+        Index("ix_group_post_reviews", "group_id", "checkin_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    group_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    author: Mapped[uuid.UUID] = mapped_column(Uuid)
+    kind: Mapped[str] = mapped_column(String(12))
+    body: Mapped[str] = mapped_column(String(1000))
+    checkin_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    day: Mapped[date | None] = mapped_column(Date)
+    starts: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    minutes: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class GroupParticipation(Base):
+    __tablename__ = "group_participations"
+    __table_args__ = (
+        ForeignKeyConstraint(["group_id", "user_id"], ["group_members.group_id", "group_members.user_id"], ondelete="CASCADE"),
+        ForeignKeyConstraint(["group_id", "post_id"], ["group_posts.group_id", "group_posts.id"], ondelete="CASCADE"),
+    )
+    group_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    post_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    status: Mapped[str] = mapped_column(String(12))

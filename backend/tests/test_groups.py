@@ -383,3 +383,54 @@ async def test_concurrent_application_retries_and_cancel_approval_race(app, trio
     async with app.state.session_factory() as db:
         record = await db.get(GroupJoinRequest, uuid.UUID(req))
         assert await count(app, GroupMember) == (2 if record.status == "approved" else 1)
+
+
+async def test_group_activity_permissions_and_privacy(app, trio, monkeypatch):
+    from app.api import group_activity
+    a, b, c, aid, bid, cid = trio
+    gid = await create(a)
+    await join(a, b, gid)
+    url = f"/api/v1/groups/{gid}/activity"
+    assert (await c.get(url + "?kind=chat")).status_code == 404
+    assert (await c.post(url, json={"kind": "chat", "body": "outside"})).status_code == 404
+    assert (await a.post(url, json={"kind": "chat", "body": "  "})).status_code == 422
+    msg = (await b.post(url, json={"kind": "chat", "body": "一起复习"})).json()["data"]["id"]
+    assert (await a.get(url + "?kind=chat")).json()["data"]["items"][0]["body"] == "一起复习"
+    await join(a, c, gid)
+    assert (await c.post(f"{url}/{msg}/remove")).status_code == 403
+    task = {"kind": "task", "body": "明日练习", "day": str(study_today() + timedelta(days=1))}
+    assert (await b.post(url, json=task)).status_code == 403
+    tid = (await a.post(url, json=task)).json()["data"]["id"]
+    assert (await b.post(f"{url}/{tid}/done")).status_code == 200
+    assert len((await a.get(url + "?kind=task")).json()["data"]["items"][0]["people"]) == 1
+    assert (await b.post(f"{url}/{tid}/undo")).status_code == 200
+    rec = await checkin(b, 30)
+    review = {"kind": "review", "body": "讲得清楚", "checkinId": rec}
+    assert (await a.post(url, json=review)).status_code == 404
+    assert (await a.post(f"{url}/remind/{bid}")).status_code == 200
+    assert (await c.post(f"{url}/remind/{bid}")).status_code == 409
+    assert (await b.post(f"{url}/remind/{bid}")).status_code == 409
+    assert (await share(b, rec, gid)).status_code == 200
+    assert (await a.post(url, json=review)).status_code == 201
+    assert (await b.get(url + f"?kind=review&checkinId={rec}")).json()["data"]["items"][0]["body"] == "讲得清楚"
+    await b.delete(f"/api/v1/checkins/{rec}/groups/{gid}")
+    await share(b, rec, gid)
+    assert not (await a.get(url + f"?kind=review&checkinId={rec}")).json()["data"]["items"]
+    rec2 = await checkin(c, 45)
+    await share(c, rec2, gid)
+    assert (await a.post(f"{url}/remind/{cid}")).status_code == 409
+    start = datetime.now(timezone.utc) + timedelta(hours=2)
+    session = {"kind": "session", "body": "线上共读", "starts": start.isoformat(), "minutes": 45}
+    sid = (await a.post(url, json=session)).json()["data"]["id"]
+    assert (await b.post(f"{url}/{sid}/join")).status_code == 200
+    assert (await b.post(f"{url}/{sid}/arrive")).status_code == 409
+    monkeypatch.setattr(group_activity, "utc_now", lambda: start)
+    assert (await b.post(f"{url}/{sid}/arrive")).status_code == 200
+    assert "present" in (await a.get(url + "?kind=session")).text
+    monkeypatch.setattr(group_activity, "utc_now", lambda: start + timedelta(hours=1))
+    assert (await c.post(f"{url}/{sid}/join")).status_code == 409
+    notices = (await b.get("/api/v1/notifications")).json()["data"]["items"]
+    assert {"group_session", "group_remind", "group_task"} <= {n["kind"] for n in notices}
+    assert (await b.post(f"/api/v1/groups/{gid}/leave")).status_code == 204
+    assert (await b.get(url + "?kind=chat")).status_code == 404
+    assert not (await a.get(url + "?kind=chat")).json()["data"]["items"]

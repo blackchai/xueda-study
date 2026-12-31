@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import EmptyState from './EmptyState.vue'
+import GroupActivity from './GroupActivity.vue'
+import { activityApi } from '@/services/groupActivity'
 import GroupFormFields from './GroupFormFields.vue'
 import { groupsApi } from '@/services/groups'
 import type { GroupDetail, GroupGoalWrite, GroupMember, GroupSummary, GroupWritePayload, JoinRequest, RankingPeriod, RankingResult, SharedCheckin } from '@/types/groups'
@@ -19,6 +21,15 @@ const feedTotal = ref(0), requestTotal = ref(0)
 const feedPage = ref(1), requestPage = ref(1)
 const period = ref<RankingPeriod>('week')
 const tab = ref('feed')
+const reviewId = ref('')
+const activities = [
+  { kind: 'chat', title: '群聊' },
+  { kind: 'task', title: '全组任务' },
+  { kind: 'session', title: '共同自习' },
+] as const
+function remind(member: GroupMember) {
+  void act('remind', () => activityApi.remind(props.groupId, member.userId), '已发送站内提醒')
+}
 const loading = ref(false), busy = ref(''), error = ref('')
 const editOpen = ref(false), goalOpen = ref(false)
 const editForm = ref<GroupWritePayload>({ name: '', category: '编程开发', description: '', tags: [], announcement: '', maxMembers: 30, requiresApproval: true })
@@ -47,7 +58,7 @@ async function load(): Promise<void> {
   } catch (e) { if (run === generation) { clearPrivate(); error.value = e instanceof Error ? e.message : '加载小组失败' } }
   finally { if (run === generation) loading.value = false }
 }
-watch([() => props.groupId, () => props.initialTab], () => { preview.value = null; tab.value = props.initialTab === 'requests' ? 'requests' : 'feed'; feedPage.value = 1; requestPage.value = 1; void load() }, { immediate: true })
+watch([() => props.groupId, () => props.initialTab], () => { preview.value = null; reviewId.value = ''; tab.value = ['requests', 'task', 'session', 'chat'].includes(props.initialTab ?? '') ? props.initialTab! : 'feed'; feedPage.value = 1; requestPage.value = 1; void load() }, { immediate: true })
 watch([period, feedPage, requestPage], () => void load())
 async function act(key: string, action: () => Promise<unknown>, message: string): Promise<void> {
   if (busy.value) return
@@ -66,12 +77,12 @@ function cancel(): void {
   const req = preview.value?.joinRequest
   if (req?.status === 'pending') void act('cancel', () => groupsApi.resolve(props.groupId, req.id, 'cancel'), '已取消加入申请')
 }
-function leave(): void { void confirmAction('leave', '退出后，你在本组的分享会被撤回，个人打卡保留。确定退出吗？', () => groupsApi.leave(props.groupId), '已退出小组') }
-function remove(m: GroupMember): void { void confirmAction('remove-' + m.userId, '移除「' + m.name + '」后，其在本组的分享会被撤回。', () => groupsApi.removeMember(props.groupId, m.userId), '成员已移除') }
+function leave(): void { void confirmAction('leave', '退出后，你的组内消息、分享、评价、任务和自习安排将撤回，相关参与记录将清除。个人打卡保留。确定退出吗？', () => groupsApi.leave(props.groupId), '已退出小组') }
+function remove(m: GroupMember): void { void confirmAction('remove-' + m.userId, '移除「' + m.name + '」后，该成员的组内消息、分享、评价、任务和自习安排将撤回，相关参与记录将清除。', () => groupsApi.removeMember(props.groupId, m.userId), '成员已移除') }
 function transfer(m: GroupMember): void { void confirmAction('transfer-' + m.userId, '将组长转让给「' + m.name + '」？你将成为普通成员。', () => groupsApi.transfer(props.groupId, m.userId), '组长已转让') }
 async function dissolve(): Promise<void> {
   if (busy.value) return
-  try { await ElMessageBox.confirm('解散后所有成员将失去本组访问权限，小组分享会撤回，个人打卡仍保留。此操作不能在页面撤销。', '解散小组', { type: 'warning', confirmButtonText: '确认解散', cancelButtonText: '取消' }) } catch { return }
+  try { await ElMessageBox.confirm('解散后组内消息、分享、评价、任务、自习和参与记录将清除，个人打卡保留。此操作不能在页面撤销。', '解散小组', { type: 'warning', confirmButtonText: '确认解散', cancelButtonText: '取消' }) } catch { return }
   busy.value = 'dissolve'
   try { await groupsApi.dissolve(props.groupId); clearPrivate(); preview.value = null; ElMessage.success('小组已解散'); emit('closed') }
   catch (e) { ElMessage.error(e instanceof Error ? e.message : '解散失败') }
@@ -128,9 +139,15 @@ const time = (s: string): string => new Date(s).toLocaleString('zh-CN', { timeZo
             <el-tab-pane label="打卡动态" name="feed">
               <p class="helper">只展示成员主动分享的记录。学习内容须单独授权；私人目标与心情始终不公开。</p>
               <router-link class="share-link" to="/checkins">去学习打卡，选择分享到本组 →</router-link>
-              <article v-for="entry in feed" :key="entry.checkinId" class="feed-entry" :data-shared-checkin="entry.checkinId"><span class="avatar avatar--small">{{ entry.user.avatar }}</span><div><strong>{{ entry.user.name }}</strong><small>{{ entry.date }} · {{ entry.duration }} 分钟</small><p>{{ entry.content ?? '仅公开时长，学习内容未公开' }}</p></div></article>
+              <article v-for="entry in feed" :key="entry.checkinId" class="feed-entry" :data-shared-checkin="entry.checkinId"><span class="avatar avatar--small">{{ entry.user.avatar }}</span><div><strong>{{ entry.user.name }}</strong><small>{{ entry.date }} · {{ entry.duration }} 分钟</small><p>{{ entry.content ?? '仅公开时长，学习内容未公开' }}</p>
+                <el-button link type="primary" @click="reviewId = reviewId === entry.checkinId ? '' : entry.checkinId">{{ reviewId === entry.checkinId ? '收起评价' : '查看与发表评价' }}</el-button>
+                <GroupActivity v-if="reviewId === entry.checkinId && tab === 'feed'" kind="review" :group="groupId" :owner="owner" :count="members.length" :checkin-id="entry.checkinId" @expired="reviewId = ''; load()" />
+              </div></article>
               <EmptyState v-if="!feed.length" title="还没有公开打卡" description="先记录自己的学习，再主动选择分享。" />
               <el-pagination v-if="feedTotal > 12" v-model:current-page="feedPage" :total="feedTotal" :page-size="12" layout="prev, pager, next" />
+            </el-tab-pane>
+            <el-tab-pane v-for="item in activities" :key="item.kind" :name="item.kind" :label="item.title">
+              <GroupActivity v-if="tab === item.kind" :group="groupId" :owner="owner" :count="members.length" :kind="item.kind" @chat="tab = 'chat'" @expired="load" />
             </el-tab-pane>
             <el-tab-pane label="学习排行榜" name="rankings">
               <el-radio-group v-model="period" aria-label="排行榜周期"><el-radio-button value="day">今日</el-radio-button><el-radio-button value="week">本周</el-radio-button><el-radio-button value="month">本月</el-radio-button><el-radio-button value="days">打卡天数</el-radio-button></el-radio-group>
@@ -138,8 +155,12 @@ const time = (s: string): string => new Date(s).toLocaleString('zh-CN', { timeZo
               <div v-switch-panel="period" class="rank-list"><article v-for="r in ranks?.items" :key="r.userId" :class="{ me: r.isMe }" :data-rank-user="r.userId"><b>{{ r.rank }}</b><span class="avatar avatar--small">{{ r.avatar }}</span><div><strong>{{ r.name }} {{ r.isMe ? '· 我' : '' }}</strong><small>{{ r.days }} 天 · {{ r.records }} 条公开记录</small></div><strong>{{ duration(r.minutes) }}</strong></article></div>
             </el-tab-pane>
             <el-tab-pane :label="'成员 · ' + members.length" name="members">
+              <p class="helper">按北京时间统计今天分享到本组的打卡。未分享不代表没学习，每人每天最多收到本组一次提醒。</p>
               <p v-if="owner" class="helper">组长须先转让给现有成员才能退出，也可以解散小组。移除成员将同时撤回其在本组的分享。</p>
-              <article v-for="m in members" :key="m.userId" class="member-entry"><span class="avatar avatar--small">{{ m.avatar }}</span><div><strong>{{ m.name }} {{ m.isMe ? '· 我' : '' }}</strong><small>{{ m.role === 'owner' ? '组长' : '成员' }} · {{ time(m.joinedAt) }} 加入</small></div><div v-if="owner && !m.isMe" class="member-actions"><el-button size="small" :disabled="!!busy" @click="transfer(m)">转让组长</el-button><el-button size="small" type="danger" text :disabled="!!busy" @click="remove(m)">移除成员</el-button></div></article>
+              <article v-for="m in members" :key="m.userId" class="member-entry"><span class="avatar avatar--small">{{ m.avatar }}</span><div><strong>{{ m.name }} {{ m.isMe ? '· 我' : '' }}</strong><small>{{ m.role === 'owner' ? '组长' : '成员' }} · {{ time(m.joinedAt) }} 加入</small>
+                <small>{{ m.sharedToday ? '今日已分享打卡' : '今日未分享' }}</small>
+                <el-button v-if="!m.isMe && !m.sharedToday" link type="primary" :disabled="!!busy || m.reminded" @click="remind(m)">{{ m.reminded ? '今日已提醒' : '提醒打卡' }}</el-button>
+              </div><div v-if="owner && !m.isMe" class="member-actions"><el-button size="small" :disabled="!!busy" @click="transfer(m)">转让组长</el-button><el-button size="small" type="danger" text :disabled="!!busy" @click="remove(m)">移除成员</el-button></div></article>
             </el-tab-pane>
             <el-tab-pane v-if="owner" :label="'加入申请 · ' + requestTotal" name="requests">
               <article v-for="req in applications" :key="req.id" class="member-entry"><div><strong>{{ req.name }}</strong><small>{{ time(req.createdAt) }} 申请加入</small></div><div class="member-actions"><el-button type="primary" :loading="busy === 'approve-' + req.id" :disabled="!!busy" @click="act('approve-' + req.id, () => groupsApi.resolve(props.groupId, req.id, 'approve'), '已同意加入')">同意</el-button><el-button :disabled="!!busy" @click="act('reject-' + req.id, () => groupsApi.resolve(props.groupId, req.id, 'reject'), '已拒绝申请')">拒绝</el-button></div></article>
@@ -177,6 +198,15 @@ const time = (s: string): string => new Date(s).toLocaleString('zh-CN', { timeZo
 .group-metrics strong { font-size: 23px; color: var(--primary); }
 .group-metrics span { font-size: 12px; color: var(--text-secondary); }
 .detail-columns { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); align-items: start; gap: 18px; }
+/* Keep every group tool discoverable on narrow screens. */
+.detail-main :deep(.el-tabs__nav) { display: flex; width: 100%; flex-wrap: wrap; gap: 4px; transform: none !important; }
+.detail-main :deep(.el-tabs__nav-wrap) { padding: 0; }
+.detail-main :deep(.el-tabs__active-bar), .detail-main :deep(.el-tabs__nav-next), .detail-main :deep(.el-tabs__nav-prev) { display: none; }
+.detail-main :deep(.el-tabs__item) { padding-inline: 10px !important; height: 36px; border-radius: 10px; font-size: 13px; }
+.detail-main :deep(.el-tabs__item.is-active) { background: var(--primary-soft); font-weight: 700; }
+.detail-main :deep(.el-tabs__nav-wrap::after) { display: none; }
+
+.feed-entry:has(.activity) { align-items: flex-start; }
 .detail-main { padding: 22px; min-width: 0; }
 .detail-aside { display: grid; gap: 18px; min-width: 0; }
 .goal-card, .week-card { padding: 22px; overflow-wrap: anywhere; }

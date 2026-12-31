@@ -11,7 +11,8 @@ from app.models import Notification, Profile, StudyGroup, utc_now
 from app.services.buddy_connections import commit_changes, iso
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
-TITLES = {"buddy_chat": "搭子发来新消息", "buddy_remind": "搭子提醒你今天打卡",
+TITLES = {"group_remind": "组员提醒你今天学习打卡", "group_task": "组长发布了全组任务", "group_session": "小组发起了共同自习",
+          "buddy_chat": "搭子发来新消息", "buddy_remind": "搭子提醒你今天打卡",
           "buddy_schedule": "共学安排有更新", "buddy_progress": "搭子更新了完成进度","buddy_request_received": "收到搭子邀请", "buddy_request_accepted": "搭子邀请已被接受",
           "buddy_request_rejected": "搭子邀请已被拒绝", "buddy_relation_removed": "搭子关系已解除",
           "group_join_requested": "收到小组加入申请", "group_join_approved": "小组申请已通过",
@@ -28,6 +29,10 @@ async def notification_payloads(db: AsyncSession, items: list[Notification]):
             group = groups.get(item.group_id)
             if not group or group.archived_at or item.kind == "group_member_removed":
                 return "/groups"
+            if item.kind == "group_remind":
+                return "/checkins"
+            if item.kind in {"group_task", "group_session"}:
+                return f"/groups/{group.id}?tab={item.kind[6:]}"
             return f"/groups/{group.id}" + ("?tab=requests" if item.kind == "group_join_requested" else "")
         tab = "incoming" if item.kind == "buddy_request_received" else "mine" if item.kind == "buddy_relation_removed" else "outgoing"
         return f"/buddies?tab={tab}"

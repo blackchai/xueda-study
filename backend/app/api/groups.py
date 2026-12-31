@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth_context import AuthContext, require_auth
 from app.database import get_db
 from app.http import ApiProblem, success
-from app.models import Checkin, GroupCheckinShare, GroupGoal, GroupJoinRequest, GroupMember, GroupMemberEvent, Profile, StudyGroup, User, utc_now
+from app.api.group_activity import reminder_prefix, shared_today
+from app.models import Notification, Checkin, GroupCheckinShare, GroupGoal, GroupJoinRequest, GroupMember, GroupMemberEvent, Profile, StudyGroup, User, utc_now
 from app.services.group_notifications import add_group_notification, handoff_group_requests, mark_group_request_handled
 from app.services.buddy_connections import commit_changes, flush_changes, iso
 from app.services.groups import get_group, goal_payload, group_payloads, member_count, rankings, require_member, shared_query, statistics
@@ -208,7 +209,12 @@ async def members(group_id: uuid.UUID, request: Request, auth: AuthContext = Dep
     await require_member(db, group, auth.user.id)
     rows = (await db.execute(select(GroupMember, Profile.display_name).join(Profile, Profile.user_id == GroupMember.user_id)
                             .where(GroupMember.group_id == group_id).order_by(GroupMember.role.desc(), GroupMember.joined_at, GroupMember.user_id))).all()
+    shared = await shared_today(db, group_id)
+    reminded = set(await db.scalars(select(Notification.user_id).where(
+        Notification.group_id == group_id, Notification.kind == "group_remind",
+        Notification.event_key.startswith(reminder_prefix(group_id)))))
     return success(request, {"items": [{"userId": str(m.user_id), "name": name, "avatar": name[:1], "role": m.role,
+                                       "sharedToday": m.user_id in shared, "reminded": m.user_id in reminded,
                                        "joinedAt": iso(m.joined_at), "isMe": m.user_id == auth.user.id} for m, name in rows]})
 
 

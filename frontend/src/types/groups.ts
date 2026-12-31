@@ -44,6 +44,8 @@ export interface GroupGoal extends GroupGoalWrite {
 }
 export interface GroupDetail extends GroupSummary { announcement: string; statistics: GroupStatistics; goal: GroupGoal | null; myJoinedAt: string }
 export interface GroupMember {
+  sharedToday: boolean
+  reminded: boolean
   userId: string
   name: string
   avatar: string

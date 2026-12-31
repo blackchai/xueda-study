@@ -20,6 +20,7 @@ from app.api.buddy_space import router as space_router
 from app.api.buddies import router as buddies_router
 from app.api.buddy_requests import router as buddy_requests_router
 from app.api.notifications import router as notifications_router
+from app.api.group_activity import router as group_activity_router
 from app.api.groups import router as groups_router
 from app.api.group_shares import router as group_shares_router
 from app.config import Settings, get_settings
@@ -177,6 +178,7 @@ def create_app(
     app.include_router(buddy_requests_router, prefix="/api/v1")
     app.include_router(notifications_router, prefix="/api/v1")
     app.include_router(groups_router, prefix="/api/v1")
+    app.include_router(group_activity_router, prefix="/api/v1")
     app.include_router(group_shares_router, prefix="/api/v1")
 
     frontend_root = Path(active_settings.frontend_dist_dir).resolve() if active_settings.frontend_dist_dir else None
