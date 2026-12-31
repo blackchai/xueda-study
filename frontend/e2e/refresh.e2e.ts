@@ -29,3 +29,19 @@ test('全站刷新按钮在导航和滚动后保持位置，重载当前地址',
   await expect(refresh).toBeVisible()
   expect(await page.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).type)).toBe('reload')
 })
+
+test('刷新箭头悬停持续旋转，移开或减少动态效果时停止', async ({ page }) => {
+  await page.goto('/')
+  const button = page.locator('.page-refresh')
+  const icon = button.locator('svg')
+  await button.hover()
+  await expect(icon).toHaveCSS('animation-iteration-count', 'infinite')
+  await expect.poll(() => icon.evaluate(node =>
+    node.getAnimations()[0]?.effect?.getComputedTiming().currentIteration ?? 0,
+  )).toBeGreaterThan(0)
+  await page.mouse.move(10, 10)
+  await expect(icon).toHaveCSS('animation-name', 'none')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await button.hover()
+  await expect(icon).toHaveCSS('animation-name', 'none')
+})

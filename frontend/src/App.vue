@@ -42,9 +42,12 @@ async function refreshPage(event: MouseEvent): Promise<void> {
   box-shadow: 0 5px 16px #33358b42;
   cursor: pointer;
 }
-.page-refresh svg { width: 24px; height: 24px; transition: transform 220ms ease; }
+.page-refresh svg { width: 24px; height: 24px; }
 .page-refresh:hover { background: #4849c5; }
-.page-refresh:hover svg { transform: rotate(45deg); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .page-refresh:hover svg { animation: refresh-spin 1.25s linear infinite; }
+}
+@keyframes refresh-spin { to { transform: rotate(360deg); } }
 
 .page-refresh:focus-visible { outline: 3px solid #3839ab; outline-offset: 3px; }
 @media (max-width: 819px) {
