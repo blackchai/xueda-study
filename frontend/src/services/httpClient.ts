@@ -2,6 +2,9 @@ import type { ApiResponse } from '@/types/api'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
+let expectedUser: string | undefined
+export function setExpectedUser(id?: string): void { expectedUser = id }
+
 let onExpired: (() => void) | undefined
 
 export function setExpiryHandler(handler?: () => void): void {
@@ -10,17 +13,25 @@ export function setExpiryHandler(handler?: () => void): void {
 
 async function send(path: string, init?: RequestInit): Promise<Response> {
   const handler = onExpired
+  const account = expectedUser
+  const headers = new Headers(init?.headers)
+  if (account && !['/auth/login', '/auth/register'].includes(path)) headers.set('X-Expected-User', account)
+  if (init?.body) headers.set('Content-Type', 'application/json')
   let response: Response
   try {
     response = await fetch(API_BASE_URL + path, {
       ...init, credentials: 'include',
-      headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
+      headers,
       signal: init?.signal ?? AbortSignal.timeout(60000),
     })
   } catch {
     throw new ApiError('无法连接服务或请求超时，请检查网络后重试', 0, undefined, 'NETWORK_ERROR')
   }
-  if (response.status === 401 && handler === onExpired && path !== '/auth/login') handler?.()
+  if (response.status === 401 && account === expectedUser && handler === onExpired && path !== '/auth/login') {
+    const reason = await response.clone().json().catch(() => null)
+    if (reason?.code === 'ACCOUNT_CHANGED' && typeof window !== 'undefined') window.location.reload()
+    else handler?.()
+  }
   return response
 }
 

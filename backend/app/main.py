@@ -62,7 +62,7 @@ def create_app(
             allow_origins=active_settings.parsed_cors_origins,
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-            allow_headers=["Content-Type", "X-QR-Poll-Token", "X-CSRF-Token"],
+            allow_headers=["Content-Type", "X-QR-Poll-Token", "X-CSRF-Token", "X-Expected-User"],
         )
 
     @app.middleware("http")

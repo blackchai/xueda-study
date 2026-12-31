@@ -290,3 +290,16 @@ async def test_session_choice_and_account_actions(app):
         for client in (a, b):
             assert (await client.get("/api/v1/auth/me")).status_code == 401
         assert (await other.get("/api/v1/auth/me")).status_code == 200
+
+
+async def test_stale_tab_cannot_write_for_another_account(app):
+    async with client_for(app) as client:
+        await register(client, 'firstuser', 'firstuser@example.com')
+        await register(client, 'seconduser', 'seconduser@example.com')
+        old = (await login(client, 'firstuser')).json()['data']['userId']
+        await login(client, 'seconduser')
+        response = await client.post('/api/v1/goals', headers={'X-Expected-User': old}, json=goal_payload())
+        assert response.status_code == 401
+        assert response.json()['code'] == 'ACCOUNT_CHANGED'
+        assert (await client.post('/api/v1/auth/logout', headers={'X-Expected-User': old})).status_code == 401
+        assert (await client.get('/api/v1/goals')).json()['data'] == []

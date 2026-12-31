@@ -29,6 +29,12 @@ const profileStore = useProfileStore()
 const studyStore = useStudyStore()
 const notifications = useNotificationStore()
 let notificationTimer: number | undefined
+function verifyVisibleSession(): void {
+  if (document.visibilityState === 'visible' && navigator.onLine && authenticatedUser.value) {
+    void getAuthenticatedUser(true).catch(() => { /* HTTP 401 is handled by the layout. */ })
+  }
+  refreshLayout()
+}
 function refreshLayout(): void {
   studyStore.refreshDate()
   if (document.visibilityState === 'visible' && navigator.onLine) void notifications.refreshCount()
@@ -69,8 +75,8 @@ function navigate(path: string): void {
 onMounted(() => {
   refreshLayout()
   notificationTimer = window.setInterval(refreshLayout, 60_000)
-  document.addEventListener('visibilitychange', refreshLayout)
-  window.addEventListener('online', refreshLayout)
+  document.addEventListener('visibilitychange', verifyVisibleSession)
+  window.addEventListener('online', verifyVisibleSession)
   updateViewport()
   window.addEventListener('resize', updateViewport)
   void studyStore.initialize().catch(() => {
@@ -88,8 +94,8 @@ onBeforeUnmount(() => {
   setExpiryHandler()
   window.removeEventListener('resize', updateViewport)
   window.clearInterval(notificationTimer)
-  document.removeEventListener('visibilitychange', refreshLayout)
-  window.removeEventListener('online', refreshLayout)
+  document.removeEventListener('visibilitychange', verifyVisibleSession)
+  window.removeEventListener('online', verifyVisibleSession)
   notifications.reset()
 })
 </script>

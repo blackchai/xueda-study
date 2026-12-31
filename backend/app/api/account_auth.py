@@ -232,6 +232,9 @@ async def logout(
             select(AuthSession).where(AuthSession.token_hash == hash_secret(raw_token))
         )
         if auth_session and not auth_session.revoked_at:
+            expected = request.headers.get("X-Expected-User")
+            if expected and expected != str(auth_session.user_id):
+                raise ApiProblem(401, "ACCOUNT_CHANGED", "登录账号已切换，请刷新页面")
             auth_session.revoked_at = utc_now()
             await db.commit()
     return clear_cookie(settings)

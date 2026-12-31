@@ -37,6 +37,11 @@ async def require_auth(
     ):
         raise ApiProblem(401, "UNAUTHENTICATED", "登录会话已失效")
 
+    # The cookie alone authenticates. A stale tab can only narrow access.
+    expected = request.headers.get("X-Expected-User")
+    if expected and expected != str(auth_session.user_id):
+        raise ApiProblem(401, "ACCOUNT_CHANGED", "登录账号已切换，请刷新页面")
+
     user = await db.get(User, auth_session.user_id)
     profile = await db.get(Profile, auth_session.user_id)
     if not user or not user.is_active or user.status != "active" or not profile:
