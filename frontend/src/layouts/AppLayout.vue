@@ -58,6 +58,10 @@ const navItems = [
   { path: '/profile', label: '个人中心', shortLabel: '我的', icon: User },
 ]
 
+const activeIndex = computed(() => navItems.findIndex(item =>
+  route.path === item.path || route.path.startsWith(item.path + '/'),
+))
+
 const pageTitle = computed(() => (typeof route.meta.title === 'string' ? route.meta.title : '学搭'))
 const accountName = computed(() => profileStore.initialized ? profileStore.profile.name : authenticatedUser.value?.displayName ?? '同学')
 const accountAvatar = computed(() => accountName.value.trim().slice(0, 1) || '学')
@@ -104,14 +108,14 @@ onBeforeUnmount(() => {
   <div class="app-shell" :class="{ 'is-compact': compactSidebar }">
     <aside class="app-sidebar" aria-label="主要导航">
       <BrandLogo :compact="compactSidebar" />
-      <nav class="app-sidebar__nav">
+      <nav class="app-sidebar__nav" :style="{ '--active-index': activeIndex }" :class="{ 'has-selection': activeIndex >= 0 }">
         <button
-          v-for="item in navItems"
+          v-for="(item, index) in navItems"
           :key="item.path"
           type="button"
           class="nav-item"
-          :class="{ 'is-active': (route.path === item.path || (item.path === '/groups' && route.path.startsWith('/groups/'))) }"
-          :aria-current="(route.path === item.path || (item.path === '/groups' && route.path.startsWith('/groups/'))) ? 'page' : undefined"
+          :class="{ 'is-active': activeIndex === index }"
+          :aria-current="activeIndex === index ? 'page' : undefined"
           :title="compactSidebar ? item.label : undefined"
           @click="navigate(item.path)"
         >
@@ -161,17 +165,17 @@ onBeforeUnmount(() => {
       <el-alert v-if="studyStore.error" class="data-error" type="error" :title="studyStore.error" show-icon :closable="false">
         <template #default><el-button link type="primary" @click="studyStore.initialize(true)">重试</el-button></template>
       </el-alert>
-      <RouterView />
+      <RouterView class="route-page" />
     </main>
 
     <nav class="mobile-bottom-nav" aria-label="移动端主要导航">
       <button
-        v-for="item in navItems"
+        v-for="(item, index) in navItems"
         :key="item.path"
         type="button"
-        :class="{ 'is-active': (route.path === item.path || (item.path === '/groups' && route.path.startsWith('/groups/'))) }"
+        :class="{ 'is-active': activeIndex === index }"
         :aria-label="item.label"
-        :aria-current="(route.path === item.path || (item.path === '/groups' && route.path.startsWith('/groups/'))) ? 'page' : undefined"
+        :aria-current="activeIndex === index ? 'page' : undefined"
         @click="navigate(item.path)"
       >
         <component :is="item.icon" />
@@ -185,10 +189,10 @@ onBeforeUnmount(() => {
       </template>
       <nav class="drawer-nav" aria-label="移动端完整导航">
         <button
-          v-for="item in navItems"
+          v-for="(item, index) in navItems"
           :key="item.path"
           type="button"
-          :class="{ 'is-active': (route.path === item.path || (item.path === '/groups' && route.path.startsWith('/groups/'))) }"
+          :class="{ 'is-active': activeIndex === index }"
           @click="navigate(item.path)"
         >
           <component :is="item.icon" />
@@ -228,9 +232,13 @@ onBeforeUnmount(() => {
 .is-compact .app-sidebar { width: 88px; align-items: center; padding-inline: 14px; }
 
 .app-sidebar__nav {
+  --row-height: 44px;
+  --row-gap: 7px;
+  position: relative;
+  isolation: isolate;
   display: flex;
   margin-top: 38px;
-  gap: 7px;
+  gap: var(--row-gap);
   flex-direction: column;
 }
 
@@ -255,8 +263,24 @@ onBeforeUnmount(() => {
 
 .nav-item svg,
 .drawer-nav svg { width: 19px; height: 19px; flex: 0 0 auto; }
-.nav-item:hover { color: var(--primary); background: var(--primary-soft); transform: translateX(2px); }
-.nav-item.is-active { color: #fff; background: linear-gradient(135deg, var(--primary), #7368ed); box-shadow: 0 9px 22px rgba(91, 92, 226, 0.22); }
+.is-compact .app-sidebar__nav { --row-height: 48px; }
+.nav-item { height: var(--row-height); flex-shrink: 0; }
+.app-sidebar__nav::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: var(--row-height);
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--primary), #7368ed);
+  box-shadow: 0 9px 22px rgba(91, 92, 226, 0.22);
+  opacity: 0;
+  transform: translateY(calc(max(0, var(--active-index)) * (var(--row-height) + var(--row-gap))));
+  transition: transform 230ms cubic-bezier(.22,.8,.3,1), opacity 150ms;
+}
+.app-sidebar__nav.has-selection::before { opacity: 1; }
+.nav-item:not(.is-active):hover { color: var(--primary); background: var(--primary-soft); transform: translateX(2px); }
+.nav-item.is-active { color: #fff; }
 .is-compact .nav-item { justify-content: center; width: 48px; height: 48px; padding: 0; }
 
 .sidebar-focus-card {

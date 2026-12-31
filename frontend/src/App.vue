@@ -1,15 +1,25 @@
 <script setup lang="ts">
 import { Refresh } from '@element-plus/icons-vue'
+import { ref } from 'vue'
 import { RouterView } from 'vue-router'
 
-function refreshPage(): void {
+const refreshing = ref(false)
+
+async function refreshPage(event: MouseEvent): Promise<void> {
+  if (refreshing.value) return
+  refreshing.value = true
+  const icon = (event.currentTarget as HTMLButtonElement).querySelector('svg')
+  if (icon?.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const spin = icon.animate({ rotate: ['0deg', '360deg'] }, { duration: 260, easing: 'ease-in-out' })
+    await spin.finished.catch(() => undefined)
+  }
   window.location.reload()
 }
 </script>
 
 <template>
   <RouterView />
-  <button class="page-refresh" type="button" title="刷新整个页面" aria-label="刷新整个页面" @click="refreshPage">
+  <button class="page-refresh" :aria-busy="refreshing" type="button" title="刷新整个页面" aria-label="刷新整个页面" @click="refreshPage">
     <Refresh aria-hidden="true" />
   </button>
 </template>
@@ -35,7 +45,7 @@ function refreshPage(): void {
 .page-refresh svg { width: 24px; height: 24px; transition: transform 220ms ease; }
 .page-refresh:hover { background: #4849c5; }
 .page-refresh:hover svg { transform: rotate(45deg); }
-.page-refresh:active svg { transform: rotate(120deg); }
+
 .page-refresh:focus-visible { outline: 3px solid #3839ab; outline-offset: 3px; }
 @media (max-width: 819px) {
   .page-refresh {
