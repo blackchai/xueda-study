@@ -439,7 +439,7 @@ function statusType(status: GoalStatus): 'success' | 'warning' | 'info' {
 .managed-task-list article > div { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .managed-task-list strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .managed-task-list small { margin-top: 3px; color: var(--text-muted); font-size: 9px; }
-.managed-task-list article.done strong { color: var(--text-muted); text-decoration: line-through; }
+.managed-task-list article.done strong { color: var(--text-muted);  }
 
 @media (max-width: 1200px) { .goals-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 720px) {

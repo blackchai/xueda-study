@@ -17,6 +17,9 @@ test('目标任务同步到工作台，跨日程分组并保存勾选状态', as
   await expect(panel).toContainText('今天练习')
   await panel.locator('.el-checkbox').click()
   await expect(panel.locator('.today-progress')).toContainText('100%')
+  await expect(page.locator('.focus-ring')).toHaveCSS('--study-angle', '360deg')
+  await expect(panel.locator('.is-done .task-item__copy strong')).toHaveCSS('background-size', '100% 1px')
+  await expect(page.locator('.stat-card').first()).toContainText('1/1')
   const goal = (await (await page.request.get('/api/v1/goals')).json()).data[0]
   for (const [title, dueDate] of [['未来练习', '2099-01-01'], ['逾期练习', '2000-01-01']]) {
     const res = await page.request.post('/api/v1/goals/' + goal.id + '/tasks', { data: { title, dueDate, estimatedMinutes: 30 } })

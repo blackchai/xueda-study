@@ -73,7 +73,7 @@ export const useStudyStore = defineStore('study', () => {
   )
   const streakDays = computed(() => {
     const dates = new Set(checkins.value.map((item) => item.date))
-    let cursor = dates.has(dayjs().format('YYYY-MM-DD')) ? dayjs() : dayjs().subtract(1, 'day')
+    let cursor = dates.has(today.value) ? dayjs(today.value) : dayjs(today.value).subtract(1, 'day')
     let streak = 0
     while (dates.has(cursor.format('YYYY-MM-DD'))) {
       streak += 1
@@ -81,19 +81,10 @@ export const useStudyStore = defineStore('study', () => {
     }
     return streak
   })
-  const weeklyMinutes = computed(() => {
-    const start = dayjs().startOf('week').add(1, 'day')
-    const end = start.add(6, 'day')
-    return checkins.value
-      .filter((item) => {
-        const current = dayjs(item.date)
-        return !current.isBefore(start, 'day') && !current.isAfter(end, 'day')
-      })
-      .reduce((sum, item) => sum + item.duration, 0)
-  })
   const weeklySeries = computed<WeeklyStudyPoint[]>(() => {
     const labels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
-    const start = dayjs().startOf('week').add(1, 'day')
+    const now = dayjs(today.value)
+    const start = now.subtract((now.day() + 6) % 7, 'day')
     return labels.map((label, index) => {
       const current = start.add(index, 'day').format('YYYY-MM-DD')
       return {
@@ -105,6 +96,8 @@ export const useStudyStore = defineStore('study', () => {
       }
     })
   })
+
+  const weeklyMinutes = computed(() => weeklySeries.value.reduce((sum, day) => sum + day.minutes, 0))
 
   async function initialize(force = false): Promise<void> {
     if (!apiMode || (initialized.value && !force) || loading.value) return

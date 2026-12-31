@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Calendar, Check, Clock, DataAnalysis, Flag, Right, Timer } from '@element-plus/icons-vue'
+import { Calendar, Check, Clock, DataAnalysis, Flag, Right } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import StreakFlame from '@/components/StreakFlame.vue'
 import StatCard from '@/components/StatCard.vue'
 import { ApiError } from '@/services/httpClient'
 import { matchingDataApi } from '@/services/matchingData'
@@ -80,9 +81,9 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
     </PageHeader>
 
     <section class="stats-grid" aria-label="学习数据概览">
-      <StatCard label="今日任务" :value="`${completedToday}/${studyStore.todayTasks.length}`" hint="完成后自动更新进度" :icon="Check" tone="violet" />
-      <StatCard label="连续打卡" :value="studyStore.streakDays" suffix="天" hint="保持得很不错" :icon="Timer" tone="orange" />
-      <StatCard label="本周专注" :value="formatMinutes(studyStore.weeklyMinutes)" hint="来自本周打卡记录" :icon="Clock" tone="cyan" />
+      <StatCard label="今日任务" :value="completedToday" :suffix="`/${studyStore.todayTasks.length}`" hint="完成后自动更新进度" :icon="Check" tone="violet" />
+      <StatCard label="连续打卡" :value="studyStore.streakDays" suffix="天" hint="保持得很不错" :icon="StreakFlame" tone="orange" />
+      <StatCard label="本周专注" :value="studyStore.weeklyMinutes" :format="formatMinutes" hint="来自本周打卡记录" :icon="Clock" tone="cyan" />
       <StatCard label="进行中目标" :value="studyStore.activeGoals.length" suffix="个" :hint="`平均进度 ${activeGoalProgress}%`" :icon="Flag" tone="green" />
     </section>
 
@@ -128,7 +129,7 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
       <aside class="focus-panel">
         <section class="focus-card">
           <span class="focus-card__eyebrow">今日专注目标</span>
-          <div class="focus-ring" :style="{ '--progress': `${todayPercentage * 3.6}deg` }">
+          <div class="focus-ring" :style="{ '--study-angle': `${todayPercentage * 3.6}deg` }">
             <div><strong>{{ todayPercentage }}%</strong><small>任务完成</small></div>
           </div>
           <p v-if="!studyStore.todayTasks.length">今天还没有安排任务，可以先设定学习目标。</p>
@@ -162,7 +163,7 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
         <div class="weekly-chart" role="img" aria-label="本周每天学习时长柱状图">
           <div v-for="item in studyStore.weeklySeries" :key="item.date" class="bar-column">
             <span class="bar-value">{{ item.minutes ? `${item.minutes}m` : '—' }}</span>
-            <div class="bar-track"><span :style="{ height: `${Math.max(4, (item.minutes / maxWeeklyMinutes) * 100)}%` }"></span></div>
+            <div class="bar-track"><span v-if="item.minutes" :style="{ height: `${(item.minutes / maxWeeklyMinutes) * 100}%` }"></span></div>
             <small>{{ item.label }}</small>
           </div>
         </div>
@@ -204,7 +205,7 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
 .task-item__copy strong { overflow: hidden; color: var(--text-strong); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .task-item__copy small { margin-top: 4px; color: var(--text-muted); font-size: 10px; }
 .task-item__status { padding: 5px 8px; border-radius: 999px; color: #8c8fa2; background: #f2f3f7; font-size: 9px; font-weight: 700; }
-.task-item.is-done .task-item__copy strong { color: var(--text-muted); text-decoration: line-through; }
+.task-item.is-done .task-item__copy strong { color: var(--text-muted);  }
 .task-item.is-done .task-item__status { color: #168369; background: #e6f7f1; }
 .today-progress { padding: 15px 16px; margin-top: 19px; border-radius: 13px; background: #f7f7fc; }
 .today-progress > div { display: flex; justify-content: space-between; margin-bottom: 9px; color: var(--text-secondary); font-size: 11px; }
@@ -213,7 +214,7 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
 .focus-card { position: relative; display: flex; flex: 1; align-items: center; padding: 25px 21px; overflow: hidden; border-radius: 19px; color: #fff; background: linear-gradient(145deg, #5354d3, #735fdf); box-shadow: 0 18px 42px rgba(77, 72, 190, 0.22); text-align: center; flex-direction: column; }
 .focus-card::after { position: absolute; right: -50px; bottom: -70px; width: 180px; height: 180px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 50%; content: ''; }
 .focus-card__eyebrow { align-self: flex-start; color: #dedfff; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; }
-.focus-ring { display: grid; width: 124px; height: 124px; margin: 21px 0 14px; place-items: center; border-radius: 50%; background: conic-gradient(#fff var(--progress), rgba(255, 255, 255, 0.15) 0); }
+.focus-ring { display: grid; width: 124px; height: 124px; margin: 21px 0 14px; place-items: center; border-radius: 50%; background: conic-gradient(#fff var(--study-angle), rgba(255, 255, 255, 0.15) 0); }
 .focus-ring::after { position: absolute; width: 105px; height: 105px; border-radius: 50%; content: ''; background: #6359da; }
 .focus-ring > div { z-index: 1; display: flex; flex-direction: column; }
 .focus-ring strong { font-size: 26px; letter-spacing: -0.04em; }
@@ -239,7 +240,7 @@ async function toggleTask(goalId: string, taskId: string): Promise<void> {
 .bar-column { display: flex; height: 100%; align-items: center; flex-direction: column; }
 .bar-value { height: 21px; color: var(--text-muted); font-size: 8px; }
 .bar-track { position: relative; display: flex; width: min(28px, 60%); flex: 1; align-items: flex-end; border-radius: 7px; background: #f0f1f7; overflow: hidden; }
-.bar-track span { width: 100%; min-height: 4px; border-radius: 7px; background: linear-gradient(180deg, #8a84ef, #5b5ce2); transition: height 0.35s ease; }
+.bar-track span { width: 100%; min-height: 3px; border-radius: 7px; background: linear-gradient(180deg, #8a84ef, #5b5ce2); transition: height 0.35s ease; }
 .bar-column small { margin-top: 8px; color: var(--text-secondary); font-size: 9px; }
 .mini-goal-list { display: flex; gap: 18px; flex-direction: column; }
 .mini-goal-list article { display: flex; align-items: center; gap: 12px; }

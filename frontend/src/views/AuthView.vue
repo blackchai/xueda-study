@@ -161,6 +161,7 @@ async function submit(): Promise<void> {
     </section>
 
     <main id="main-content" class="auth-main" tabindex="-1">
+      <div class="auth-geometry" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="auth-card">
         <div class="mobile-brand"><BrandLogo /></div>
         <h2>{{ title }}</h2>
@@ -260,5 +261,29 @@ async function submit(): Promise<void> {
 @media (max-width: 520px) {
   .auth-main { background: #fff; }
   .auth-card { padding: 22px 6px; border: 0; box-shadow: none; }
+}
+
+.auth-main { position: relative; isolation: isolate; }
+.auth-geometry { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+.auth-geometry::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 72% 30%, #dedaff, transparent 50%), radial-gradient(ellipse at 20% 83%, #def3f9, transparent 42%);
+}
+.auth-geometry i { position: absolute; width: 94px; aspect-ratio: 1; border: 2px solid #9586ed42; border-radius: 23%; rotate: 22deg; top: 9%; right: 10%; }
+.auth-geometry i:nth-child(2) { top: 76%; left: 9%; border-radius: 50%; width: 125px; border: 16px solid #63c6d324; }
+.auth-geometry i:last-child { top: 68%; right: 5%; width: 42px; background: #bfb2ff47; border: none; }
+@supports (backdrop-filter: blur(1px)) {
+  .auth-card { background: #ffffffd9; backdrop-filter: blur(18px); border-color: #fff; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-geometry::before, .story-orb { animation: drift 10s ease-in-out infinite alternate; }
+  .auth-geometry i { animation: orbit 9s ease-in-out infinite alternate; }
+  .auth-geometry i:nth-child(2) { animation-delay: -6s; }
+  .auth-geometry i:last-child { animation-direction: alternate-reverse; }
+}
+@keyframes orbit { to { translate: -16px 32px; rotate: 80deg; } }
+@media (max-width: 520px) {
+  .auth-card { padding: 22px 15px; border-radius: 20px; }
+  .auth-geometry i { top: 3%; }
 }
 </style>

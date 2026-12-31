@@ -106,6 +106,21 @@ const features = [
         </div>
 
         <nav class="hero-visual" aria-label="学习入口">
+          <div class="study-art" aria-hidden="true">
+            <svg class="floating-book" viewBox="0 0 76 60" fill="none" stroke="#655bc8" stroke-width="2.4" stroke-linejoin="round">
+              <path d="M4 12H72V52Q55 48 38 56Q21 48 4 52Z" fill="#a7a1fc"/>
+              <path d="M9 6Q26 4 38 13Q50 4 67 6V44Q51 43 38 51Q25 43 9 44Z" fill="#fff"/>
+              <path d="M38 13V51M17 18l13 3m-13 6 13 3m16-9 13-3m-13 12 13-3" stroke-linecap="round"/>
+              <path d="M51 8v19l5-4 5 2V6" fill="#ffbf72" stroke="none"/>
+            </svg>
+            <svg class="floating-pencil" viewBox="0 0 28 80" stroke="#84603f" stroke-width="2" stroke-linejoin="round">
+              <rect x="5" y="3" width="18" height="57" rx="5" fill="#ffae94"/>
+              <path d="M5 15H23V57L14 76 5 57Z" fill="#ffcf73"/>
+              <path d="M14 16V57" stroke="#fff3ce" stroke-width="4"/>
+              <path d="M5 57L14 76 23 57Z" fill="#fff5da"/><path d="M11 70H17L14 76Z" fill="#544863"/>
+            </svg>
+            <span>✦</span><span>✧</span>
+          </div>
           <div class="start-panel">
             <h2>今天想从哪里开始？</h2>
             <RouterLink v-for="item in shortcuts" :key="item.to" :to="item.to">
@@ -349,5 +364,27 @@ const features = [
   .light-cta { width: 100%; }
   .landing-footer { align-items: flex-start; padding-inline: 18px; flex-direction: column; }
   .landing-footer p { margin: 0; }
+}
+
+.hero-section::before, .hero-orb, .study-art { pointer-events: none; }
+.study-art { position: absolute; inset: 0; z-index: 1; }
+.study-art > * { position: absolute; }
+.floating-book { right: 6%; top: 1px; width: 68px; transform: rotate(13deg); }
+.floating-pencil { left: 4px; bottom: 12%; width: 28px; transform: rotate(28deg); }
+.study-art span { right: 20%; top: 0; color: #e99b38; font-size: 24px; }
+.study-art span:last-child { top: auto; bottom: 0; right: 9%; color: #8273de; font-size: 32px; }
+@supports (backdrop-filter: blur(1px)) {
+  .start-panel { background: #ffffffbd; backdrop-filter: blur(18px); border-color: #ffffffeb; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-section::before, .hero-orb { animation: drift 12s ease-in-out infinite alternate; }
+  .hero-orb--two { animation-direction: alternate-reverse; }
+  .study-art > * { animation: hover-note 3.2s ease-in-out infinite alternate; }
+  .study-art > :nth-child(even) { animation-delay: -2s; }
+}
+@media (max-width: 1020px) {
+  .floating-pencil { bottom: 6px; left: 10%; width: 19px; }
+  .floating-book { width: 50px; top: -6px; }
+  .study-art span:first-of-type { right: 25%; top: -12px; }
 }
 </style>

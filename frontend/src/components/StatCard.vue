@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
+import CountValue from './CountValue.vue'
 
 withDefaults(
   defineProps<{
     label: string
-    value: string | number
+    value: number
+    format?: (n: number) => string
     suffix?: string
     hint?: string
     icon: Component
@@ -21,7 +23,7 @@ withDefaults(
     </span>
     <div class="stat-card__content">
       <span class="stat-card__label">{{ label }}</span>
-      <strong>{{ value }}<small v-if="suffix">{{ suffix }}</small></strong>
+      <strong><CountValue :value="value" :format="format" /><small v-if="suffix">{{ suffix }}</small></strong>
       <span v-if="hint" class="stat-card__hint">{{ hint }}</span>
     </div>
   </article>

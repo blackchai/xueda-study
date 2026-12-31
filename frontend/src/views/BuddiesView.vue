@@ -229,7 +229,7 @@ onBeforeUnmount(() => { requestNumber += 1 })
         <div class="buddy-card__header">
           <span class="avatar">{{ buddy.avatar }}</span>
           <div><strong>{{ buddy.name }}</strong><span>{{ buddy.categories.join(' · ') || '方向未设置' }}</span></div>
-          <div class="score-ring" :style="{ '--score-angle': `${buddy.score * 3.6}deg` }">
+          <div class="score-ring" :style="{ '--study-angle': `${buddy.score * 3.6}deg` }">
             <span><strong>{{ buddy.score }}</strong><small>匹配分</small></span>
           </div>
         </div>
@@ -329,7 +329,7 @@ onBeforeUnmount(() => { requestNumber += 1 })
 .buddy-card__header > div:nth-child(2) { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .buddy-card__header div strong { font-size: 14px; }
 .buddy-card__header div span { overflow: hidden; margin-top: 3px; color: var(--text-muted); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
-.score-ring { position: relative; display: grid; width: 56px; height: 56px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: conic-gradient(var(--primary) var(--score-angle), #eceef6 0); }
+.score-ring { position: relative; display: grid; width: 56px; height: 56px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: conic-gradient(var(--primary) var(--study-angle), #eceef6 0); }
 .score-ring::after { position: absolute; width: 47px; height: 47px; border-radius: 50%; content: ''; background: #fff; }
 .score-ring > span { z-index: 1; display: flex; align-items: center; flex-direction: column; }
 .score-ring strong { color: var(--primary); font-size: 16px !important; line-height: 1; }

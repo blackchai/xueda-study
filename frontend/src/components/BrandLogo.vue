@@ -95,5 +95,14 @@ withDefaults(
 .brand-logo.is-inverted .brand-logo__copy small {
   color: #fff;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .brand-logo__spark { animation: twinkle 5s ease-in-out infinite; }
+  .brand-logo__mark { transition: rotate 240ms ease; }
+  .brand-logo:hover .brand-logo__mark { rotate: -6deg; }
+}
+@keyframes twinkle {
+  0%, 30%, 100% { scale: 1; }
+  12% { scale: 1.38; rotate: 30deg; color: #fff; }
+}
 </style>
 

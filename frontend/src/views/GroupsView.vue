@@ -79,7 +79,7 @@ async function join(group: GroupSummary): Promise<void> {
       <el-select v-model="category" aria-label="按方向筛选小组"><el-option label="全部方向" value="" /><el-option v-for="c in GOAL_CATEGORIES" :key="c" :label="c" :value="c" /></el-select>
     </form>
     <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon><el-button text @click="load">重新加载</el-button></el-alert>
-    <p v-if="loading" role="status">正在加载小组…</p>
+    <el-skeleton v-if="loading" :rows="6" animated role="status" aria-label="正在加载小组" />
     <section v-else-if="groups.length" class="group-grid" aria-label="学习小组列表">
       <article v-for="group in groups" :key="group.id" class="group-card surface-card surface-card--interactive" :data-group-id="group.id">
         <div class="group-cover" :class="'cover-' + group.category.length % 4"><span>{{ group.category }}</span><div class="cover-symbol"><UserFilled /></div><small>{{ group.requiresApproval ? '审核加入' : '直接加入' }}</small></div>

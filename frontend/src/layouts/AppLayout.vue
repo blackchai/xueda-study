@@ -11,7 +11,7 @@ import {
   UserFilled,
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeMount, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import BrandLogo from '@/components/BrandLogo.vue'
@@ -76,6 +76,15 @@ function navigate(path: string): void {
   void router.push(path)
 }
 
+const showSkeleton = computed(() => studyStore.loading && !studyStore.initialized &&
+  ['dashboard', 'goals', 'checkins'].includes(String(route.name)))
+
+onBeforeMount(() => {
+  void studyStore.initialize().catch(() => {
+    ElMessage.error(studyStore.error || '学习数据加载失败')
+  })
+})
+
 onMounted(() => {
   refreshLayout()
   notificationTimer = window.setInterval(refreshLayout, 60_000)
@@ -83,9 +92,6 @@ onMounted(() => {
   window.addEventListener('online', verifyVisibleSession)
   updateViewport()
   window.addEventListener('resize', updateViewport)
-  void studyStore.initialize().catch(() => {
-    ElMessage.error(studyStore.error || '学习数据加载失败')
-  })
   void profileStore.initialize().catch(() => {
     ElMessage.error(profileStore.error || '学习档案加载失败')
   })
@@ -156,7 +162,7 @@ onBeforeUnmount(() => {
       </button>
     </header>
 
-    <main id="main-content" v-loading="studyStore.loading" element-loading-text="正在加载你的学习数据" class="app-main" tabindex="-1">
+    <main id="main-content" v-loading="studyStore.loading && !showSkeleton" element-loading-text="正在加载你的学习数据" class="app-main" tabindex="-1">
       <div class="app-main__topline">
         <span>{{ pageTitle }}</span>
         <span>连续学习 {{ studyStore.streakDays }} 天 · 今天也在稳步向前</span>
@@ -165,7 +171,11 @@ onBeforeUnmount(() => {
       <el-alert v-if="studyStore.error" class="data-error" type="error" :title="studyStore.error" show-icon :closable="false">
         <template #default><el-button link type="primary" @click="studyStore.initialize(true)">重试</el-button></template>
       </el-alert>
-      <RouterView class="route-page" />
+      <section v-if="showSkeleton" class="study-loader" role="status" aria-label="正在加载你的学习数据">
+        <el-skeleton v-for="n in 4" :key="n" class="surface-card" animated :rows="2" />
+        <el-skeleton class="surface-card" animated :rows="7" />
+      </section>
+      <RouterView v-else class="route-page" />
     </main>
 
     <nav class="mobile-bottom-nav" aria-label="移动端主要导航">
@@ -324,6 +334,10 @@ onBeforeUnmount(() => {
 .sidebar-profile small { margin-top: 2px; color: var(--text-muted); font-size: 10px; }
 .sidebar-profile svg { width: 15px; color: var(--text-muted); }
 .is-compact .sidebar-profile { justify-content: center; padding-inline: 0; }
+
+.study-loader { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 16px; }
+.study-loader > * { padding: 22px; }
+.study-loader > :last-child { grid-column: 1 / -1; }
 
 .app-main {
   width: min(100%, 1500px);

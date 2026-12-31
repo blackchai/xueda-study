@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Calendar, Clock, EditPen, Plus, Sunny, Timer } from '@element-plus/icons-vue'
+import { Calendar, Clock, EditPen, Plus, Timer } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
 import { computed, ref } from 'vue'
@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import EmptyState from '@/components/EmptyState.vue'
 import CheckinShareDialog from '@/components/CheckinShareDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import StreakFlame from '@/components/StreakFlame.vue'
 import StatCard from '@/components/StatCard.vue'
 import { ApiError } from '@/services/httpClient'
 import { useStudyStore } from '@/stores/study'
@@ -97,7 +98,7 @@ function moodEmoji(mood: Mood): string {
     </PageHeader>
 
     <section class="stats-grid" aria-label="打卡数据概览">
-      <StatCard label="连续打卡" :value="studyStore.streakDays" suffix="天" hint="从最近一次打卡连续计算" :icon="Sunny" tone="orange" />
+      <StatCard label="连续打卡" :value="studyStore.streakDays" suffix="天" hint="从最近一次打卡连续计算" :icon="StreakFlame" tone="orange" />
       <StatCard label="本月打卡" :value="monthDays" suffix="天" :hint="`${dayjs(calendarDate).format('M月')}累计记录`" :icon="Calendar" tone="violet" />
       <StatCard label="本月时长" :value="Math.round(monthMinutes / 60 * 10) / 10" suffix="小时" hint="来自当前显示月份" :icon="Clock" tone="cyan" />
       <StatCard label="累计时长" :value="Math.round(studyStore.totalMinutes / 60)" suffix="小时" hint="当前账号全部记录" :icon="Timer" tone="green" />

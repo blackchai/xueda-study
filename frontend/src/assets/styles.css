@@ -368,3 +368,72 @@ svg {
 .el-select .el-select__wrapper:focus-within {
   box-shadow: inset 0 0 0 1px var(--primary), 0 0 0 4px rgb(91 92 226 / 12%);
 }
+
+@property --study-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes draw-ring { from { --study-angle: 0deg; } }
+@keyframes fill-bar { from { transform: scaleX(0); } }
+@keyframes grow-column { from { transform: scaleY(0); } }
+@keyframes check-pop {
+  0% { transform: scale(.8); }
+  55% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@keyframes glint { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+@keyframes drift { to { translate: 5vw -4vh; scale: 1.12; } }
+@keyframes hover-note { to { translate: 0 -8px; rotate: 5deg; } }
+
+.task-item__copy strong, .managed-task-list strong {
+  width: fit-content;
+  max-width: 100%;
+  background: linear-gradient(currentColor, currentColor) left center / 0% 1px no-repeat;
+  transition: color 220ms, background-size 320ms ease-out;
+}
+.task-item.is-done .task-item__copy strong, .managed-task-list article.done strong {
+  background-size: 100% 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .score-ring, .focus-ring {
+    animation: draw-ring 720ms ease-out;
+    transition: --study-angle 550ms ease;
+  }
+  .el-progress-bar__inner {
+    transform-origin: left;
+    animation: fill-bar 620ms ease-out;
+    transition: width 550ms ease;
+  }
+  .bar-track span {
+    transform-origin: bottom;
+    animation: grow-column 700ms ease-out backwards;
+  }
+  .bar-column:nth-child(2n) .bar-track span { animation-delay: 65ms; }
+  .bar-column:nth-child(3n) .bar-track span { animation-delay: 110ms; }
+  :is(.managed-task-list, .task-item) .is-checked .el-checkbox__inner {
+    animation: check-pop 300ms ease-out;
+  }
+  .el-skeleton.is-animated .el-skeleton__item {
+    background: linear-gradient(105deg, #eeeff8 34%, #fafaff 50%, #eeeff8 66%) 0 0 / 240% 100%;
+    animation: glint 1.5s linear infinite;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.primary-cta, .nav-cta, .light-cta, .checkin-cta, .el-button--primary:not(.is-link, .is-text, .is-disabled, .is-loading)) {
+    position: relative;
+    isolation: isolate;
+  }
+  :is(.primary-cta, .nav-cta, .light-cta, .checkin-cta, .el-button--primary:not(.is-link, .is-text, .is-disabled, .is-loading)):hover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(110deg, transparent 40%, #ffffff45 50%, transparent 60%) 0 0 / 260% 100% no-repeat;
+    animation: glint 680ms ease-out forwards;
+  }
+}
