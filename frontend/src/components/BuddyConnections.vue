@@ -122,7 +122,7 @@ defineExpose({ refresh: load })
 
 <template>
   <NotificationList v-if="tab === 'notifications'" ref="notificationPanel" />
-  <section v-else class="connection-panel surface-card" :aria-label="title">
+  <section v-else v-switch-panel="tab" class="connection-panel surface-card" :aria-label="title">
     <div class="connection-heading">
       <div><h2>{{ title }}</h2><p>共 {{ total }} 条</p></div>
       <div class="panel-tools">

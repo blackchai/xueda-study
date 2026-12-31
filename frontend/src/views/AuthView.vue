@@ -175,7 +175,7 @@ async function submit(): Promise<void> {
         <div v-else-if="checkFailed" class="notice" role="alert">无法确认登录状态。<el-button link type="primary" :disabled="loading" @click="retrySession">重新连接</el-button></div>
         <p v-else-if="route.query.expired" class="notice">登录已失效，请重新登录后继续。</p>
 
-        <el-form ref="formRef" :model="form" :rules="rules" label-position="top" size="large" @submit.prevent="submit">
+        <el-form v-switch-panel="mode" ref="formRef" :model="form" :rules="rules" label-position="top" size="large" @submit.prevent="submit">
           <template v-if="mode === 'register'">
             <el-form-item label="用户名" prop="username">
               <el-input v-model.trim="form.username" placeholder="以字母开头，3–32 位" autocomplete="username"><template #prefix><User /></template></el-input>

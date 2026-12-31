@@ -58,7 +58,7 @@ onBeforeUnmount(() => { sequence++ })
 defineExpose({ refresh: load })
 </script>
 <template>
-  <section class="notification-panel surface-card" aria-label="站内通知列表" :aria-busy="loading">
+  <section v-switch-panel="unreadOnly" class="notification-panel surface-card" aria-label="站内通知列表" :aria-busy="loading">
     <div class="notification-heading"><div><h2>站内通知</h2><p>共 {{ total }} 条 · {{ store.unreadCount }} 条未读</p></div><div class="notice-tools"><el-switch v-model="unreadOnly" aria-label="只看未读通知" active-text="只看未读" /><el-button :icon="Refresh" :loading="loading" :disabled="!!busy" @click="load">刷新通知</el-button><el-button :loading="busy === 'all'" :disabled="!!busy || loading || !store.unreadCount" @click="mark()">全部标为已读</el-button></div></div>
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false"><el-button link type="primary" @click="load">重试</el-button></el-alert>
     <el-skeleton v-else-if="loading" :rows="5" animated />

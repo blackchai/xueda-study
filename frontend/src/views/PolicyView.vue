@@ -6,7 +6,7 @@ const route = useRoute()
 </script>
 
 <template>
-  <main class="policy surface-card">
+  <main :key="route.path" class="policy surface-card">
     <BrandLogo />
     <h1>{{ route.meta.title }}</h1>
     <template v-if="route.name === 'terms'">

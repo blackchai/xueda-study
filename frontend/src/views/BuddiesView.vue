@@ -196,7 +196,7 @@ onBeforeUnmount(() => { requestNumber += 1 })
     </nav>
     <el-alert v-if="notificationError" :title="`通知同步失败：${notificationError}`" type="warning" :closable="false" />
 
-    <section v-if="activeTab === 'recommendations'">
+    <section v-if="activeTab === 'recommendations'" v-switch-panel>
 
     <form class="buddy-filters surface-card" aria-label="筛选推荐搭子" @submit.prevent="loadPage(1)">
       <el-input v-model="searchText" placeholder="搜索公开昵称、方向或标签" aria-label="搜索公开资料" clearable maxlength="100" />
@@ -224,7 +224,7 @@ onBeforeUnmount(() => { requestNumber += 1 })
     </el-alert>
     <el-skeleton v-else-if="loading || profileStore.loading" :rows="8" animated aria-label="正在加载推荐" />
 
-    <section v-else-if="buddies.length" class="buddy-grid" aria-label="推荐搭子列表">
+    <section v-else-if="buddies.length" v-switch-panel="page" class="buddy-grid" aria-label="推荐搭子列表">
       <article v-for="buddy in buddies" :key="buddy.id" class="buddy-card surface-card surface-card--interactive">
         <div class="buddy-card__header">
           <span class="avatar">{{ buddy.avatar }}</span>

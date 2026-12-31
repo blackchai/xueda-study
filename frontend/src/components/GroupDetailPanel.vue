@@ -135,7 +135,7 @@ const time = (s: string): string => new Date(s).toLocaleString('zh-CN', { timeZo
             <el-tab-pane label="学习排行榜" name="rankings">
               <el-radio-group v-model="period" aria-label="排行榜周期"><el-radio-button value="day">今日</el-radio-button><el-radio-button value="week">本周</el-radio-button><el-radio-button value="month">本月</el-radio-button><el-radio-button value="days">打卡天数</el-radio-button></el-radio-group>
               <p v-if="ranks" class="helper">{{ ranks.startDate }} 至 {{ ranks.endDate }} · 北京时间 UTC+8<br />{{ period === 'days' ? '按入组以来的公开打卡天数排序' : '按公开学习分钟数排序' }}；同分再比较天数、时长和用户 ID。未分享的成员记为 0。</p>
-              <div class="rank-list"><article v-for="r in ranks?.items" :key="r.userId" :class="{ me: r.isMe }" :data-rank-user="r.userId"><b>{{ r.rank }}</b><span class="avatar avatar--small">{{ r.avatar }}</span><div><strong>{{ r.name }} {{ r.isMe ? '· 我' : '' }}</strong><small>{{ r.days }} 天 · {{ r.records }} 条公开记录</small></div><strong>{{ duration(r.minutes) }}</strong></article></div>
+              <div v-switch-panel="period" class="rank-list"><article v-for="r in ranks?.items" :key="r.userId" :class="{ me: r.isMe }" :data-rank-user="r.userId"><b>{{ r.rank }}</b><span class="avatar avatar--small">{{ r.avatar }}</span><div><strong>{{ r.name }} {{ r.isMe ? '· 我' : '' }}</strong><small>{{ r.days }} 天 · {{ r.records }} 条公开记录</small></div><strong>{{ duration(r.minutes) }}</strong></article></div>
             </el-tab-pane>
             <el-tab-pane :label="'成员 · ' + members.length" name="members">
               <p v-if="owner" class="helper">组长须先转让给现有成员才能退出，也可以解散小组。移除成员将同时撤回其在本组的分享。</p>

@@ -122,7 +122,7 @@ function moodEmoji(mood: Mood): string {
         </el-calendar>
       </section>
 
-      <aside class="day-panel surface-card">
+      <aside v-switch-panel="selectedDate" class="day-panel surface-card">
         <div class="day-panel__date">
           <span>{{ dayjs(calendarDate).format('MM') }}<small>月</small></span>
           <div><strong>{{ selectedDateLabel }}</strong><small>{{ selectedDate === dayjs().format('YYYY-MM-DD') ? '今天' : '所选日期' }}</small></div>

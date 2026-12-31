@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { Refresh } from '@element-plus/icons-vue'
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterView } from 'vue-router'
+
+import { navigationFeedback } from './navigationMotion'
+
+onMounted(() => document.addEventListener('click', navigationFeedback, true))
+onBeforeUnmount(() => document.removeEventListener('click', navigationFeedback, true))
 
 const refreshing = ref(false)
 

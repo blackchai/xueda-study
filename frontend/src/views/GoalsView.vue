@@ -250,7 +250,7 @@ function statusType(status: GoalStatus): 'success' | 'warning' | 'info' {
       <span>共 {{ filteredGoals.length }} 个目标</span>
     </div>
 
-    <section v-if="filteredGoals.length" class="goals-grid" aria-label="目标列表">
+    <section v-if="filteredGoals.length" v-switch-panel="activeFilter" class="goals-grid" aria-label="目标列表">
       <article v-for="goal in filteredGoals" :key="goal.id" class="goal-card surface-card surface-card--interactive">
         <div class="goal-card__top">
           <span class="goal-icon" :style="{ color: goal.color, background: `${goal.color}14` }"><Flag /></span>
@@ -298,7 +298,7 @@ function statusType(status: GoalStatus): 'success' | 'warning' | 'info' {
       </button>
     </section>
 
-    <EmptyState v-else title="当前筛选下没有目标" description="切换状态查看，或创建一个新的学习目标。">
+    <EmptyState v-else v-switch-panel="activeFilter" title="当前筛选下没有目标" description="切换状态查看，或创建一个新的学习目标。">
       <el-button type="primary" :icon="Plus" @click="openCreateGoal">创建目标</el-button>
     </EmptyState>
 
@@ -354,7 +354,7 @@ function statusType(status: GoalStatus): 'success' | 'warning' | 'info' {
 
     <el-dialog v-model="taskDialogOpen" :title="`管理任务 · ${selectedGoal?.title ?? ''}`" width="720px" destroy-on-close>
       <div class="task-editor">
-        <div class="task-editor__form">
+        <div v-switch-panel="editingTaskId" class="task-editor__form">
           <el-input v-model="taskForm.title" placeholder="任务名称" @keyup.enter="saveTask" />
           <el-date-picker v-model="taskForm.dueDate" type="date" value-format="YYYY-MM-DD" placeholder="截止日期" />
           <el-input-number v-model="taskForm.estimatedMinutes" :min="10" :max="720" :step="10" aria-label="预计分钟数" />

@@ -80,7 +80,7 @@ async function join(group: GroupSummary): Promise<void> {
     </form>
     <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon><el-button text @click="load">重新加载</el-button></el-alert>
     <el-skeleton v-if="loading" :rows="6" animated role="status" aria-label="正在加载小组" />
-    <section v-else-if="groups.length" class="group-grid" aria-label="学习小组列表">
+    <section v-else-if="groups.length" v-switch-panel="page" class="group-grid" aria-label="学习小组列表">
       <article v-for="group in groups" :key="group.id" class="group-card surface-card surface-card--interactive" :data-group-id="group.id">
         <div class="group-cover" :class="'cover-' + group.category.length % 4"><span>{{ group.category }}</span><div class="cover-symbol"><UserFilled /></div><small>{{ group.requiresApproval ? '审核加入' : '直接加入' }}</small></div>
         <div class="group-card__body">

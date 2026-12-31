@@ -437,3 +437,74 @@ svg {
     animation: glint 680ms ease-out forwards;
   }
 }
+
+/* Shared feedback for links, navigation buttons and in-page controls. */
+.navigation-pulse {
+  position: fixed;
+  z-index: 10000;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+  translate: -50% -50%;
+  border: 2px solid #8c80fc;
+  border-radius: 50%;
+  background: #ada5ff42;
+  animation: navigation-click 310ms ease-out forwards;
+}
+@keyframes navigation-click {
+  from { scale: .24; opacity: .92; }
+  to { scale: 1.45; opacity: 0; }
+}
+@keyframes panel-in {
+  from { opacity: .45; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes select-tab {
+  from { scale: .94; }
+  60% { scale: 1.025; }
+  to { scale: 1; }
+}
+@keyframes destination {
+  from { background-color: #dedaff66; }
+  to { background-color: transparent; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  a[href] {
+    transition: translate 170ms ease, scale 170ms ease, color 170ms, background-color 170ms, text-shadow 170ms, box-shadow 170ms;
+  }
+  a[href]:active { scale: .97; }
+  :is(.el-tabs__item, .el-pager li, .el-dropdown-menu__item, .el-calendar-day, .el-radio-button__inner) {
+    transition: scale 170ms ease, color 170ms, background-color 170ms, box-shadow 170ms;
+  }
+  :is(.el-tabs__item, .el-pager li, .el-dropdown-menu__item, .el-calendar-day, .el-radio-button__inner):not(.is-disabled):active { scale: .95; }
+  .mobile-nav-panel, .el-tab-pane, .connection-list, .notification-panel > .connection-item,
+  .feed-entry, .member-entry, .share-row, .groups-view > .empty-state {
+    animation: panel-in 210ms ease-out;
+  }
+  :is(.group-tabs, .account-mode-tabs, .filter-tabs, .buddy-tabs) button.active,
+  .mobile-bottom-nav button.is-active, .el-pager li.is-active, .el-calendar-table .is-selected .date-cell {
+    animation: select-tab 240ms ease-out;
+  }
+  .buddy-tabs button.active::after { animation: fill-bar 220ms ease-out; }
+  .landing-page .content-section:target { animation: destination 850ms ease-out; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a[href]:hover { translate: 0 -2px; text-shadow: 0 3px 10px #6f60eb42; }
+  .start-panel a[href]:hover { translate: 4px 0; }
+  .start-panel a > svg, .text-button svg, .inline-link svg, .back-link svg,
+  .mobile-bottom-nav svg, .sidebar-profile > svg, .drawer-nav svg {
+    transition: translate 180ms ease;
+  }
+  :is(.start-panel a, .text-button, .inline-link):hover > svg { translate: 3px 0; }
+  .back-link:hover > svg { translate: -3px 0; }
+  :is(.mobile-bottom-nav button, .drawer-nav button, .sidebar-profile):hover > svg { translate: 0 -2px; }
+  :is(.group-tabs, .account-mode-tabs, .filter-tabs, .buddy-tabs, .drawer-nav, .mobile-bottom-nav) button:not(.active, .is-active):hover,
+  .sidebar-profile:hover, .el-pager li:not(.is-active, .is-disabled):hover {
+    background-color: var(--primary-soft);
+    color: var(--primary-dark);
+  }
+  .el-calendar-day:hover, .el-tabs__item:not(.is-disabled):hover { scale: 1.035; }
+  button:where(:not(:disabled, .is-disabled, .is-loading, .page-refresh, .nav-item)):hover {
+    filter: brightness(.96);
+  }
+}

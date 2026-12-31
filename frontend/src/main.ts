@@ -6,10 +6,12 @@ import 'element-plus/dist/index.css'
 
 import App from './App.vue'
 import router from './router'
+import { switchPanel } from './navigationMotion'
 import './assets/styles.css'
 
 const app = createApp(App)
 
+app.directive('switch-panel', switchPanel)
 app.use(createPinia())
 app.use(ElementPlus, { locale: zhCn })
 app.use(router)

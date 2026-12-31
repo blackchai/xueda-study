@@ -116,7 +116,7 @@ void load(true)
         <el-radio-button value="plan">共同计划</el-radio-button>
       </el-radio-group>
       <el-input v-model="topic" :disabled="busy" maxlength="200" :placeholder="type === 'meet' ? '学习内容、地点或线上方式' : '写下共同任务和完成标准'" />
-      <label>{{ type === 'meet' ? '开始' : '截止' }}时间（北京时间）
+      <label v-switch-panel="type">{{ type === 'meet' ? '开始' : '截止' }}时间（北京时间）
         <input v-model="scheduled" :disabled="busy" type="datetime-local" />
       </label>
       <el-button type="primary" plain :disabled="busy || !scheduled || !topic.trim()" @click="send(type, { body: topic, scheduled: scheduled + '+08:00' })">发给搭子确认</el-button>

@@ -157,7 +157,7 @@ async function finishSession(action: 'logout' | 'all' | 'password'): Promise<voi
 
     <div v-if="editing" class="editing-notice"><Edit /> 正在编辑个人档案。保存后，搭子匹配分会根据新偏好即时重新计算。</div>
 
-    <div v-loading="profileStore.loading" class="profile-grid" element-loading-text="正在加载学习档案">
+    <div v-loading="profileStore.loading" v-switch-panel="editing" class="profile-grid" element-loading-text="正在加载学习档案">
       <div class="profile-main">
         <section class="settings-card surface-card">
           <div class="section-title"><div><h2><User /> 基本资料</h2><p>推荐只展示昵称；学校、专业和简介仅自己可见</p></div></div>
